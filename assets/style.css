@@ -1,0 +1,65 @@
+/* assets/style.css */
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 20px;
+    background-color: #f4f4f4;
+    color: #333;
+    line-height: 1.6;
+}
+.container {
+    background-color: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+h1, h2 {
+    color: #333;
+}
+.log-container {
+    height: 200px;
+    overflow-y: auto;
+    border: 1px solid #ddd;
+    padding: 10px;
+    background-color: #f9f9f9;
+    margin-bottom: 20px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 0.9em;
+}
+.log-container p {
+    margin: 2px 0;
+    padding: 2px;
+    border-bottom: 1px dotted #eee;
+}
+.log-container p.error { color: red; font-weight: bold; }
+.log-container p.warn { color: orange; }
+.log-container p.info { color: blue; }
+
+#agent-status.running { color: green; }
+#agent-status.error { color: red; }
+
+.controls button {
+    margin: 5px;
+    padding: 8px 12px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+.controls button:hover {
+    background-color: #0056b3;
+}
+.controls button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+#printer-list {
+    list-style-type: none;
+    padding-left: 0;
+}
+#printer-list li {
+    padding: 5px;
+    background-color: #e9ecef;
+    margin-bottom: 5px;
+    border-radius: 3px;
+}

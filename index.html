@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="
+    default-src 'self';
+    script-src 'self';
+    style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+    font-src 'self' https://fonts.gstatic.com;
+    connect-src 'self' http://127.0.0.1:9876;
+"
+    />
+    <title>Print Agent Status & Controls</title>
+    <link
+      href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        margin: 0;
+        padding: 0;
+        background-color: #f4f7f9;
+        color: #333;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        font-size: 14px;
+      }
+      .container {
+        padding: 15px;
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      header {
+        background-color: #ffffff;
+        padding: 15px 20px;
+        border-bottom: 1px solid #e0e0e0;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.5em;
+        color: #2c3e50;
+      }
+      .status-bar {
+        background-color: #e9ecef;
+        padding: 8px 20px;
+        border-bottom: 1px solid #d6dbe0;
+        font-size: 0.9em;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .status-bar p {
+        margin: 0;
+      }
+      #agent-status.running {
+        color: #28a745;
+      }
+      #agent-status.error {
+        color: #dc3545;
+      }
+      #agent-status.initializing {
+        color: #007bff;
+      }
+
+      .section {
+        background-color: #fff;
+        border: 1px solid #e0e0e0;
+        border-radius: 4px;
+        padding: 15px;
+        margin-bottom: 15px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      }
+      .section h2 {
+        font-size: 1.2em;
+        margin-top: 0;
+        margin-bottom: 10px;
+        color: #34495e;
+        border-bottom: 1px solid #eee;
+        padding-bottom: 8px;
+        display: flex;
+        align-items: center;
+      }
+      .section h2 .material-icons-outlined {
+        margin-right: 8px;
+        font-size: 1.3em;
+      }
+
+      .controls button {
+        margin-right: 10px;
+        margin-bottom: 10px;
+        padding: 8px 15px;
+        font-size: 0.9em;
+        color: white;
+        background-color: #007bff;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: background-color 0.2s ease-in-out;
+        display: inline-flex;
+        align-items: center;
+      }
+      .controls button .material-icons-outlined {
+        font-size: 1.1em;
+        margin-right: 5px;
+      }
+      .controls button:hover {
+        background-color: #0056b3;
+      }
+      .controls button:disabled {
+        background-color: #cccccc;
+        cursor: not-allowed;
+      }
+
+      .form-group {
+        margin-bottom: 15px;
+      }
+      .form-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-weight: 600;
+        color: #495057;
+      }
+      .form-group select {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid #ced4da;
+        border-radius: 4px;
+        background-color: white;
+        font-size: 0.9em;
+        box-sizing: border-box;
+      }
+      .selection-status {
+        margin-top: 5px;
+        font-size: 0.85em;
+        color: #007bff;
+        min-height: 1em;
+      }
+
+      .content-area {
+        display: flex;
+        flex-direction: row;
+        flex-grow: 1;
+        overflow: hidden;
+        gap: 15px;
+      }
+      .log-section {
+        flex: 2;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .printer-config-section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .log-container {
+        flex-grow: 1;
+        overflow-y: auto;
+        background-color: #fdfdfd;
+        padding: 10px;
+        border: 1px solid #eee;
+        border-radius: 3px;
+        font-family: "SFMono-Regular", Consolas, monospace;
+        font-size: 0.85em;
+        line-height: 1.5;
+      }
+      .log-container p {
+        margin: 0 0 5px 0;
+        padding-bottom: 5px;
+        border-bottom: 1px dotted #f0f0f0;
+        word-break: break-word;
+      }
+      .log-container p:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+      }
+      .log-container p.error {
+        color: #c0392b;
+        font-weight: bold;
+      }
+      .log-container p.warn {
+        color: #f39c12;
+      }
+      .log-container p.info {
+        color: #2980b9;
+      }
+      .log-container p.success {
+        color: #27ae60;
+      }
+
+      #available-printers-list {
+        list-style-type: none;
+        padding-left: 0;
+        margin: 0;
+        max-height: 350px;
+        overflow-y: auto;
+        border: 1px solid #eee;
+        padding: 5px;
+      }
+      #available-printers-list li {
+        padding: 6px 8px;
+        background-color: #f8f9fa;
+        margin-bottom: 5px;
+        border-radius: 3px;
+        font-size: 0.9em;
+      }
+      #available-printers-list li.default-printer {
+        font-weight: bold;
+        border-left: 3px solid #007bff;
+      }
+      #available-printers-list li {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 8px;
+        background-color: #f8f9fa;
+        margin-bottom: 5px;
+        border-radius: 3px;
+        border: 1px solid #e9ecef;
+        font-size: 0.9em;
+      }
+      #available-printers-list li .printer-name {
+        flex-grow: 1;
+      }
+      #available-printers-list li .printer-status {
+        margin-left: 15px;
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 0.8em;
+        font-weight: bold;
+      }
+      #available-printers-list li .printer-status.online {
+        background-color: #d4edda; /* Light green */
+        color: #155724; /* Dark green */
+        border: 1px solid #c3e6cb;
+      }
+      #available-printers-list li .printer-status.offline {
+        background-color: #f8d7da; /* Light red */
+        color: #721c24; /* Dark red */
+        border: 1px solid #f5c6cb;
+      }
+      #available-printers-list li .printer-status.unknown {
+        background-color: #e2e3e5; /* Light grey */
+        color: #383d41; /* Dark grey */
+        border: 1px solid #d6d8db;
+      }
+      #available-printers-list li.default-printer .printer-name {
+        font-weight: bold;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Print Agent Controls & Status</h1>
+    </header>
+
+    <div class="status-bar">
+      <p>
+        Status:
+        <strong id="agent-status" class="initializing">Initializing...</strong>
+      </p>
+      <p>Listening on: <strong id="agent-url">N/A</strong></p>
+    </div>
+
+    <div class="container">
+      <div class="section controls">
+        <h2>
+          <span class="material-icons-outlined">build_circle</span> Agent
+          Controls
+        </h2>
+        <button id="test-health-btn" title="Check agent's local server">
+          <span class="material-icons-outlined">healing</span> Test Health
+        </button>
+        <button
+          id="list-printers-btn"
+          title="Refresh available printers and repopulate dropdowns"
+        >
+          <span class="material-icons-outlined">print</span> Refresh Printers
+        </button>
+        <button
+          id="open-temp-dir-btn"
+          disabled
+          title="Open temporary print job folder"
+        >
+          <span class="material-icons-outlined">folder_open</span> Open Temp
+          Folder
+        </button>
+      </div>
+
+      <div class="content-area">
+        <div class="log-section section">
+          <h2>
+            <span class="material-icons-outlined">speaker_notes</span> Activity
+            Logs
+          </h2>
+          <div id="logs" class="log-container"></div>
+        </div>
+
+        <div class="printer-config-section section">
+          <h2>
+            <span class="material-icons-outlined">settings_applications</span>
+            Printer Selection (Current Session)
+          </h2>
+          <div class="form-group">
+            <label for="sticker-printer-select">Sticker Printer:</label>
+            <select id="sticker-printer-select">
+              <option value="">-- System Default --</option>
+            </select>
+            <p id="sticker-selection-status" class="selection-status"></p>
+          </div>
+          <div class="form-group">
+            <label for="report-printer-select">Report Printer:</label>
+            <select id="report-printer-select">
+              <option value="">-- System Default --</option>
+            </select>
+            <p id="report-selection-status" class="selection-status"></p>
+          </div>
+          <p style="font-size: 0.8em; color: #6c757d">
+            Selections are for the current session only.
+          </p>
+
+          <h2 style="margin-top: 20px">
+            <span class="material-icons-outlined">local_printshop</span>
+            Available System Printers
+          </h2>
+          <ul id="available-printers-list">
+            <li>Click "Refresh Printers" to see list.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <script src="./renderer.js"></script>
+  </body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "name": "print-agent-ui",
+  "version": "1.0.0",
+  "description": "Print Agent with UI",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist-win-portable": "electron-builder --win --x64 -c.win.target=portable", 
+    "dist-win-installer": "electron-builder --win --x64 -c.win.target=nsis",
+    "dist": "electron-builder"
+  },
+  "keywords": [],
+  "author": "SEMed Living Care Hospital",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^36.3.1",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "axios": "^1.9.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "pdf-to-printer": "^5.6.0"
+  },
+  "build": { 
+    "appId": "com.semed.printagent",
+    "productName": "PrintAgent",
+    "copyright": "Copyright © 2025 SEMed Living Care Hospital",
+    "asar": true,
+    "directories": {
+      "output": "dist_electron",
+      "buildResources": "build_resources"
+    },
+    "files": [ 
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "assets/", 
+      "!node_modules/.bin",
+      "!node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
+      "!node_modules/*.d.ts",
+      "!.eslintignore",
+      "!.eslintrc.js",
+      "!.gitignore",
+      "!{babel.config.js,jest.config.js,README.md}",
+      "!package-lock.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable", 
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico", 
+      "requestedExecutionLevel": "asInvoker"
+    }
+  }
+}
