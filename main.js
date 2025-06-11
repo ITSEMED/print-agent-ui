@@ -54,14 +54,16 @@ function logToRenderer(level, originalMessage) {
     const sourceType = originalMessage.includes("URL:")
       ? "URL"
       : originalMessage.includes("Base64: true")
-        ? "Base64"
-        : "Src?";
-    conciseMessageText = `Job: ${typeMatch && typeMatch[1] ? typeMatch[1].trim() : "N/A"
-      } (${sourceType})`;
+      ? "Base64"
+      : "Src?";
+    conciseMessageText = `Job: ${
+      typeMatch && typeMatch[1] ? typeMatch[1].trim() : "N/A"
+    } (${sourceType})`;
   } else if (originalMessage.includes("Downloading PDF from")) {
     const urlPart = originalMessage.split("Downloading PDF from ")[1];
-    conciseMessageText = `Download: ${urlPart ? urlPart.split("...")[0] : "source..."
-      }`;
+    conciseMessageText = `Download: ${
+      urlPart ? urlPart.split("...")[0] : "source..."
+    }`;
   } else if (originalMessage.includes("PDF downloaded and saved to")) {
     conciseMessageText = `Saved: ${path.basename(
       originalMessage.split("to ")[1]
@@ -87,8 +89,9 @@ function logToRenderer(level, originalMessage) {
         optsMatch && optsMatch[1]
           ? JSON.parse(optsMatch[1])
           : { printer: "Default" };
-      conciseMessageText = `Printing ${file} to ${opts.printer || "System Default"
-        }`;
+      conciseMessageText = `Printing ${file} to ${
+        opts.printer || "System Default"
+      }`;
     } catch (e) {
       console.warn(
         '[logToRenderer] Error parsing "Sending PDF" log:',
@@ -100,8 +103,9 @@ function logToRenderer(level, originalMessage) {
     }
   } else if (originalMessage.includes("Print command sent successfully for")) {
     const fileMatch = originalMessage.match(/for (.*?) to/);
-    conciseMessageText = `Sent: ${fileMatch && fileMatch[1] ? path.basename(fileMatch[1].trim()) : "job"
-      }`;
+    conciseMessageText = `Sent: ${
+      fileMatch && fileMatch[1] ? path.basename(fileMatch[1].trim()) : "job"
+    }`;
   } else if (
     originalMessage.includes("Temporary PDF file") &&
     originalMessage.includes("deleted.")
@@ -110,13 +114,15 @@ function logToRenderer(level, originalMessage) {
       originalMessage.split("file ")[1].split(" ")[0]
     )}`;
   } else if (originalMessage.includes("Error printing PDF:")) {
-    conciseMessageText = `Print Fail: ${originalMessage.split("Error printing PDF: ")[1]
-      }`;
+    conciseMessageText = `Print Fail: ${
+      originalMessage.split("Error printing PDF: ")[1]
+    }`;
   } else if (originalMessage.includes("Updated selected printer for jobType")) {
     const jobTypeMatch = originalMessage.match(/'(\w+)' to: '([^']*)'/);
     if (jobTypeMatch && jobTypeMatch[1]) {
-      conciseMessageText = `Config: ${jobTypeMatch[1]} -> ${jobTypeMatch[2] || "Default"
-        }`;
+      conciseMessageText = `Config: ${jobTypeMatch[1]} -> ${
+        jobTypeMatch[2] || "Default"
+      }`;
     } else {
       conciseMessageText = `Config: Printer selection updated.`;
     }
@@ -162,7 +168,7 @@ function checkPrintersViaPowerShell() {
       "Get-Printer | Select-Object Name, PrinterStatus, Default | ConvertTo-Json -Compress";
 
     exec(
-      `powershell.exe -Command "${command}"`,
+      `chcp 65001 > nul && powershell.exe -Command "${command}"`,
       { maxBuffer: 1024 * 1024 },
       (error, stdout, stderr) => {
         if (error) {
@@ -273,7 +279,8 @@ function checkPrintersViaPowerShell() {
         } catch (parseError) {
           logToRenderer(
             "error",
-            `Error parsing PowerShell output: ${parseError.message
+            `Error parsing PowerShell output: ${
+              parseError.message
             }. Output: ${stdout.substring(0, 500)}`
           );
           console.error(
@@ -316,8 +323,6 @@ function checkPrintersViaPowerShell() {
   });
 }
 
-
-
 // --- Express App for Agent HTTP Server ---
 function startPrintAgentServer() {
   if (agentServerInstance && agentServerInstance.listening) {
@@ -345,18 +350,24 @@ function startPrintAgentServer() {
     agentApp.post("/print-pdf", async (req, res) => {
       try {
         const { pdfUrl, jobType } = req.body;
-        logToRenderer("info", `Received print request. Type: ${jobType}, URL: ${pdfUrl}`);
+        logToRenderer(
+          "info",
+          `Received print request. Type: ${jobType}, URL: ${pdfUrl}`
+        );
 
         // สร้างชื่อไฟล์ที่จะบันทึก
         const timestamp = new Date().getTime();
         const fileName = `${jobType}-${timestamp}.pdf`;
-        const tempFilePath = path.join(app.getPath("temp"), "print-agent-jobs", fileName);
+        const tempFilePath = path.join(
+          app.getPath("temp"),
+          "print-agent-jobs",
+          fileName
+        );
 
         // ดาวน์โหลดและบันทึก PDF
         const response = await axios.get(pdfUrl, {
-          responseType: 'arraybuffer',
+          responseType: "arraybuffer",
           timeout: 30000,
-
         });
 
         // บันทึกไฟล์
@@ -364,34 +375,37 @@ function startPrintAgentServer() {
         logToRenderer("info", `PDF saved to: ${tempFilePath}`);
 
         let printOptions = {
-          printer: sessionSelectedPrinters[jobType] || ''
+          printer: sessionSelectedPrinters[jobType] || "",
         };
 
-        if (jobType === 'sticker') {
+        if (jobType === "sticker") {
           // ตั้งค่าสำหรับ TSC TTP-244 Pro แบบ ismedallion
           printOptions = {
             ...printOptions,
             paperSize: {
               width: "80mm",
               height: "30mm",
-              name: "ismedallion"
+              name: "ismedallion",
             },
             orientation: "landscape",
             // ไม่ต้องใช้ raw commands เพราะใช้การตั้งค่าจาก driver โดยตรง
             silent: true,
-            scale: "noscale",  // ป้องกันการปรับขนาดอัตโนมัติ
-            fit: false         // ป้องกันการ fit อัตโนมัติ
+            scale: "noscale", // ป้องกันการปรับขนาดอัตโนมัติ
+            fit: false, // ป้องกันการ fit อัตโนมัติ
           };
-        } else if (jobType === 'reportDoc') {
+        } else if (jobType === "reportDoc") {
           // สำหรับ PE Form - ใช้การตั้งค่าเดิม
           printOptions = {
             ...printOptions,
-            silent: true
+            silent: true,
           };
         }
 
         // สั่งพิมพ์
-        logToRenderer("info", `Printing ${fileName} with options: ${JSON.stringify(printOptions)}`);
+        logToRenderer(
+          "info",
+          `Printing ${fileName} with options: ${JSON.stringify(printOptions)}`
+        );
         await print(tempFilePath, printOptions);
 
         // ลบไฟล์หลังจากพิมพ์เสร็จ
@@ -399,13 +413,16 @@ function startPrintAgentServer() {
           await fs.promises.unlink(tempFilePath);
           logToRenderer("info", `Deleted temp file: ${fileName}`);
         } catch (deleteError) {
-          logToRenderer("warn", `Failed to delete temp file: ${fileName} - ${deleteError.message}`);
+          logToRenderer(
+            "warn",
+            `Failed to delete temp file: ${fileName} - ${deleteError.message}`
+          );
         }
 
-        res.send('Print job sent successfully');
+        res.send("Print job sent successfully");
       } catch (error) {
         logToRenderer("error", `Print error: ${error.message}`);
-        console.error('Print error details:', error);
+        console.error("Print error details:", error);
         res.status(500).send(error.message);
       }
     });
@@ -472,10 +489,18 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
-      devTools: true, // Enable DevTools for easier debugging
+      devTools: !app.isPackaged, // Enable/Disable DevTools for easier debugging
     },
     icon: path.join(__dirname, "assets", "icon.ico"), // Ensure you have this icon in an 'assets' folder
   });
+
+  // ================== เพิ่มส่วนนี้เข้าไป ==================
+  // ลบ Menu Bar ออกไปเลยเมื่อเป็น Production Build (.exe)
+  // แต่จะยังคงแสดงไว้ในโหมด Development เพื่อให้ Debug ง่าย
+  if (app.isPackaged) {
+    mainWindow.removeMenu();
+    // หรือใช้ mainWindow.setMenu(null); ก็ได้ผลเหมือนกัน
+  }
 
   mainWindow.loadFile("index.html");
   // mainWindow.webContents.openDevTools(); // Uncomment to open DevTools on start
@@ -665,7 +690,8 @@ ipcMain.handle("get-printers", async () => {
       );
       logToRenderer(
         "info",
-        `IPC: Found printers (PowerShell) - ${printers.map((p) => p.name).join("; ") || "None"
+        `IPC: Found printers (PowerShell) - ${
+          printers.map((p) => p.name).join("; ") || "None"
         }`
       );
       return printers; // This array now has name, status (PS code), isOnline, statusText, Default (PS)
@@ -689,7 +715,8 @@ ipcMain.handle("get-printers", async () => {
       const electronPrinters = await mainWindow.webContents.getPrintersAsync();
       logToRenderer(
         "info",
-        `IPC: Found printers (Electron API) - ${electronPrinters.map((p) => p.name).join("; ") || "None"
+        `IPC: Found printers (Electron API) - ${
+          electronPrinters.map((p) => p.name).join("; ") || "None"
         }`
       );
       return electronPrinters.map((p) => ({
@@ -700,8 +727,9 @@ ipcMain.handle("get-printers", async () => {
         status: p.status, // This was the one that was undefined for you
         isDefault: p.isDefault,
         isOnline: undefined, // We don't have a reliable interpretation from Electron's status code directly here
-        statusText: `Electron Status: ${p.status === undefined ? "N/A" : p.status
-          }`,
+        statusText: `Electron Status: ${
+          p.status === undefined ? "N/A" : p.status
+        }`,
       }));
     }
   } catch (error) {
@@ -737,7 +765,8 @@ ipcMain.on("update-selected-printer", (event, { jobType, printerName }) => {
     sessionSelectedPrinters[jobType] = printerName;
     logToRenderer(
       "info",
-      `Updated selected printer for jobType '${jobType}' to: '${printerName || "System Default"
+      `Updated selected printer for jobType '${jobType}' to: '${
+        printerName || "System Default"
       }' (session only).`
     );
     console.log(
@@ -752,8 +781,6 @@ ipcMain.on("update-selected-printer", (event, { jobType, printerName }) => {
   }
 });
 
-
-
 agentApp.get("/health", (req, res) => {
   try {
     // เช็คสถานะพื้นฐาน
@@ -762,8 +789,8 @@ agentApp.get("/health", (req, res) => {
       timestamp: new Date().toISOString(),
       printerStatus: {
         sticker: sessionSelectedPrinters.sticker || "default",
-        reportDoc: sessionSelectedPrinters.reportDoc || "default"
-      }
+        reportDoc: sessionSelectedPrinters.reportDoc || "default",
+      },
     };
 
     logToRenderer("info", "Health check OK.");
@@ -772,7 +799,7 @@ agentApp.get("/health", (req, res) => {
     logToRenderer("error", `Health check failed: ${error.message}`);
     res.status(500).json({
       status: "error",
-      message: error.message
+      message: error.message,
     });
   }
 });

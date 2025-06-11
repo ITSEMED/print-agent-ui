@@ -1,7 +1,7 @@
 {
   "name": "print-agent-ui",
-  "version": "1.0.0",
-  "description": "Print Agent with UI",
+  "version": "1.0.1",
+  "description": "Print Agent",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
