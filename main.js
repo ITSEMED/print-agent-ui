@@ -358,11 +358,11 @@ function startPrintAgentServer() {
         // สร้างชื่อไฟล์ที่จะบันทึก
         const timestamp = new Date().getTime();
         const fileName = `${jobType}-${timestamp}.pdf`;
-        const tempFilePath = path.join(
-          app.getPath("temp"),
-          "print-agent-jobs",
-          fileName
-        );
+        const tempDir = path.join(app.getPath("temp"), "print-agent-jobs");
+        if (!fs.existsSync(tempDir)) {
+          fs.mkdirSync(tempDir, { recursive: true });
+        }
+        const tempFilePath = path.join(tempDir, fileName);
 
         // ดาวน์โหลดและบันทึก PDF
         const response = await axios.get(pdfUrl, {
@@ -378,7 +378,13 @@ function startPrintAgentServer() {
           printer: sessionSelectedPrinters[jobType] || "",
         };
 
-        if (jobType === "sticker") {
+        if (jobType === "reportDoc") {
+          // สำหรับ PE Form - ใช้การตั้งค่าเดิม
+          printOptions = {
+            ...printOptions,
+            silent: true,
+          };
+        } else if (jobType === "sticker") {
           // ตั้งค่าสำหรับ TSC TTP-244 Pro แบบ ismedallion
           printOptions = {
             ...printOptions,
@@ -392,12 +398,6 @@ function startPrintAgentServer() {
             silent: true,
             scale: "noscale", // ป้องกันการปรับขนาดอัตโนมัติ
             fit: false, // ป้องกันการ fit อัตโนมัติ
-          };
-        } else if (jobType === "reportDoc") {
-          // สำหรับ PE Form - ใช้การตั้งค่าเดิม
-          printOptions = {
-            ...printOptions,
-            silent: true,
           };
         }
 
