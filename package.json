@@ -6,7 +6,7 @@
   "scripts": {
     "start": "electron .",
     "pack": "electron-builder --dir",
-    "dist-win-portable": "electron-builder --win --x64 -c.win.target=portable", 
+    "dist-win-portable": "electron-builder --win --x64 -c.win.target=portable",
     "dist-win-installer": "electron-builder --win --x64 -c.win.target=nsis",
     "dist": "electron-builder"
   },
@@ -19,11 +19,16 @@
   },
   "dependencies": {
     "axios": "^1.9.0",
+    "bwip-js": "^4.7.0",
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "pdf-to-printer": "^5.6.0"
+    "jsbarcode": "^3.12.1",
+    "pdf-lib": "^1.17.1",
+    "pdf-to-printer": "^5.6.0",
+    "pdfkit": "^0.17.2",
+    "qrcode": "^1.5.4"
   },
-  "build": { 
+  "build": {
     "appId": "com.semed.printagent",
     "productName": "PrintAgent",
     "copyright": "Copyright © 2025 SEMed Living Care Hospital",
@@ -32,12 +37,12 @@
       "output": "dist_electron",
       "buildResources": "build_resources"
     },
-    "files": [ 
+    "files": [
       "main.js",
       "preload.js",
       "index.html",
       "renderer.js",
-      "assets/", 
+      "assets/",
       "!node_modules/.bin",
       "!node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
       "!node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
@@ -51,13 +56,13 @@
     "win": {
       "target": [
         {
-          "target": "portable", 
+          "target": "portable",
           "arch": [
             "x64"
           ]
         }
       ],
-      "icon": "assets/icon.ico", 
+      "icon": "assets/icon.ico",
       "requestedExecutionLevel": "asInvoker"
     }
   }
