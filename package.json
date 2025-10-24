@@ -42,6 +42,8 @@
       "preload.js",
       "index.html",
       "renderer.js",
+      "pdf/",
+      "config/",
       "assets/",
       "!node_modules/.bin",
       "!node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",

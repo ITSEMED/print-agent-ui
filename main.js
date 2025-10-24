@@ -429,11 +429,14 @@ function startPrintAgentServer() {
 
     // New endpoint: accept raw data, generate PDF locally, then print
     agentApp.post("/print-pdf-data", async (req, res) => {
+      
+      
       try {
         const { jobType, payload } = req.body;
           
         if (!jobType || !payload) {
           console.log('Missing jobType or payload');
+          logToRenderer("error", "Missing jobType or payload");
           return res.status(400).json({ message: "Missing jobType or payload" });
         }
 
@@ -442,9 +445,10 @@ function startPrintAgentServer() {
           `Received print-data request. Type: ${jobType}`
         );
 
+
         // Dynamically import ESM PDF services
         let pdfBuffer = null;
-        if (jobType === "reportDoc" || jobType === "pe") {
+        if (jobType === "reportDoc") {
           const { generatePEFormBuffer } = await import(
             `file://${path.join(__dirname, "./pdf/peform.service.js").replace(/\\/g, '/')}`
           );
@@ -452,6 +456,15 @@ function startPrintAgentServer() {
           if (!hn) {
             return res.status(400).json({ message: "Missing hn in payload" });
           }
+          
+          // แปลง DateReg จาก string เป็น Date object
+          if (apiData?.oldHealthRecord?.DateReg) {
+            apiData.oldHealthRecord.DateReg = new Date(apiData.oldHealthRecord.DateReg);
+          }
+          if (apiData?.newHealthRecord?.DateReg) {
+            apiData.newHealthRecord.DateReg = new Date(apiData.newHealthRecord.DateReg);
+          }
+          
           pdfBuffer = await generatePEFormBuffer(hn, apiData || null);
           if (!pdfBuffer) {
             return res.status(400).json({ message: "PE buffer is empty" });
@@ -501,7 +514,7 @@ function startPrintAgentServer() {
           printer: sessionSelectedPrinters[jobType] || "",
         };
 
-        if (jobType === "reportDoc" || jobType === "pe") {
+        if (jobType === "reportDoc") {
           printOptions = {
             ...printOptions,
             silent: true,
