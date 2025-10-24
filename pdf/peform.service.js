@@ -57,7 +57,7 @@ const fetchPEFormData = async (hn, apiData) => {
             throw new Error('ไม่พบข้อมูลจาก API');
         }
 
-        const { employeeWithCheckups, peStation, peFormStationId, oldHealthRecord, newHealthRecord } = apiData;
+        const { employeeWithCheckups, peStation, peFormStationId, oldHealthRecord, newHealthRecord, registeredViaCard } = apiData;
 
         if (!employeeWithCheckups) {
             throw new Error(`ไม่พบข้อมูลพนักงาน HN: ${hn}`);
@@ -72,7 +72,8 @@ const fetchPEFormData = async (hn, apiData) => {
             peStation,
             peFormStationId,
             oldHealthRecord,
-            newHealthRecord
+            newHealthRecord,
+            registeredViaCard
         };
     } catch (error) {
         console.error(`Error fetching PE Form data for HN: ${hn}`, error);
@@ -81,7 +82,7 @@ const fetchPEFormData = async (hn, apiData) => {
 };
 
 const createPEFormPDF = async (data) => {
-    const { employeeWithCheckups, peStation, oldHealthRecord, newHealthRecord, peFormStationId } = data;
+    const { employeeWithCheckups, peStation, oldHealthRecord, newHealthRecord, peFormStationId, registeredViaCard } = data;
 
     const margin = {
         top: 10,
@@ -278,6 +279,7 @@ const createPEFormPDF = async (data) => {
     doc.font(fontPaths.thSarabunNewBold)
         .fontSize(10)
         .text('ปี ' + (newBuddhistYear || '.......................'), 315, 118);
+ 
 
     doc.moveTo(280, 118).lineTo(280, 320).stroke(); // เส้นแบ่งกลางปี
 
@@ -541,9 +543,16 @@ const createPEFormPDF = async (data) => {
         .fontSize(10)
         .text('ปี', 105, 331)
 
-        .font(fontPaths.thSarabunNew)
+        // แสดงข้อความลงทะเบียนผ่านบัตรประชาชน
+    if (registeredViaCard) {
+        doc.font(fontPaths.thSarabunNewBold)
+        .fontSize(7)
+            .text('(ลงทะเบียนผ่านบัตรประชาชน)', 165, 323)
+    }
 
-        .text(employeeWithCheckups.hnGroup?.peNote || '', 200, 321, { width: 160, height: 30, lineBreak: true })
+    doc.font(fontPaths.thSarabunNew)
+        .fontSize(10)
+        .text(employeeWithCheckups.hnGroup?.peNote || '', 230, 321, { width: 135, height: 30, lineBreak: true })
 
     doc.font(fontPaths.thSarabunNew)
         .fontSize(10)
