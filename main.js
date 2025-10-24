@@ -427,6 +427,126 @@ function startPrintAgentServer() {
       }
     });
 
+    // New endpoint: accept raw data, generate PDF locally, then print
+    agentApp.post("/print-pdf-data", async (req, res) => {
+      try {
+        const { jobType, payload } = req.body;
+          
+        if (!jobType || !payload) {
+          console.log('Missing jobType or payload');
+          return res.status(400).json({ message: "Missing jobType or payload" });
+        }
+
+        logToRenderer(
+          "info",
+          `Received print-data request. Type: ${jobType}`
+        );
+
+        // Dynamically import ESM PDF services
+        let pdfBuffer = null;
+        if (jobType === "reportDoc" || jobType === "pe") {
+          const { generatePEFormBuffer } = await import(
+            `file://${path.join(__dirname, "./pdf/peform.service.js").replace(/\\/g, '/')}`
+          );
+          const { hn, apiData } = payload || {};
+          if (!hn) {
+            return res.status(400).json({ message: "Missing hn in payload" });
+          }
+          pdfBuffer = await generatePEFormBuffer(hn, apiData || null);
+          if (!pdfBuffer) {
+            return res.status(400).json({ message: "PE buffer is empty" });
+          }
+        } else if (jobType === "sticker") {
+          const { generateCheckupStickersBuffer } = await import(
+            `file://${path.join(__dirname, "./pdf/sticker.service.js").replace(/\\/g, '/')}`
+          );
+          const {
+            employeeIds,
+            checkupItemIds,
+            includeQRCode = true,
+            stationData = null,
+            apiData = null,
+          } = payload || {};
+
+          if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
+            return res.status(400).json({ message: "Missing employeeIds" });
+          }
+          if (!Array.isArray(checkupItemIds) || checkupItemIds.length === 0) {
+            return res.status(400).json({ message: "Missing checkupItemIds" });
+          }
+          pdfBuffer = await generateCheckupStickersBuffer(
+            employeeIds,
+            checkupItemIds,
+            includeQRCode,
+            stationData,
+            apiData
+          );
+        } else {
+          return res.status(400).json({ message: `Unsupported jobType: ${jobType}` });
+        }
+
+        // Save to temp file
+        const timestamp = new Date().getTime();
+        const fileName = `${jobType}-${timestamp}.pdf`;
+        const tempDir = path.join(app.getPath("temp"), "print-agent-jobs");
+        if (!fs.existsSync(tempDir)) {
+          fs.mkdirSync(tempDir, { recursive: true });
+        }
+        const tempFilePath = path.join(tempDir, fileName);
+        await fs.promises.writeFile(tempFilePath, pdfBuffer);
+        logToRenderer("info", `PDF saved to: ${tempFilePath}`);
+
+        // Print options
+        let printOptions = {
+          printer: sessionSelectedPrinters[jobType] || "",
+        };
+
+        if (jobType === "reportDoc" || jobType === "pe") {
+          printOptions = {
+            ...printOptions,
+            silent: true,
+          };
+        } else if (jobType === "sticker") {
+          printOptions = {
+            ...printOptions,
+            paperSize: {
+              width: "80mm",
+              height: "30mm",
+              name: "ismedallion",
+            },
+            orientation: "landscape",
+            silent: true,
+            scale: "noscale",
+            fit: false,
+          };
+        }
+
+        // Print
+        logToRenderer(
+          "info",
+          `Printing ${fileName} with options: ${JSON.stringify(printOptions)}`
+        );
+        await print(tempFilePath, printOptions);
+
+        // Cleanup
+        try {
+          await fs.promises.unlink(tempFilePath);
+          logToRenderer("info", `Deleted temp file: ${fileName}`);
+        } catch (deleteError) {
+          logToRenderer(
+            "warn",
+            `Failed to delete temp file: ${fileName} - ${deleteError.message}`
+          );
+        }
+
+        res.send("Print job (data) sent successfully");
+      } catch (error) {
+        logToRenderer("error", `Print-data error: ${error.message}`);
+        console.error("Print-data error details:\n", error);
+        res.status(500).send(error.message);
+      }
+    });
+
     agentApp.get("/health", (req, res) => {
       logToRenderer("info", "Health check OK.");
       res.status(200).send("Print Agent is running healthy.");
