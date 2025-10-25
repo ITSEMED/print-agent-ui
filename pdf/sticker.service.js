@@ -117,7 +117,7 @@ function splitByLength(text, len, maxLines = 2) {
 
 // ฟังก์ชันสำหรับสร้าง QR Code
 const generateQRCode = async (data) => {
-    const reportUrl = process.env.REPORT_URL || 'https://example.com/report'
+    const reportUrl = process.env.REPORT_URL || 'https://semed-checkup-report.azurewebsites.net/register'
 
     return await QRCode.toBuffer(reportUrl, {
         errorCorrectionLevel: 'M',
@@ -157,9 +157,12 @@ const checkSpecialStation = async (checkupItemId, stationsData) => {
         }
 
         // หาจุดตรวจที่เกี่ยวข้องกับรายการตรวจนี้
-        const relatedStations = stationsData.filter(station => 
-            station.checkupItems && station.checkupItems.some(item => item.id === checkupItemId)
-        );
+        const relatedStations = stationsData.filter(station => {
+            if (!station.checkupItems || !Array.isArray(station.checkupItems)) {
+                return false;
+            }
+            return station.checkupItems.some(item => item.checkupItem.id === checkupItemId);
+        });
 
         // ตรวจสอบจุดตรวจพิเศษ
         const specialStation = relatedStations.find(station => station.isSpecial);
