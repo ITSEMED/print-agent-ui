@@ -842,6 +842,7 @@ function setupAutoUpdater() {
   });
 
   autoUpdater.on("update-not-available", () => {
+    logToRenderer("info", "Auto-update: เวอร์ชันล่าสุดแล้ว");
     if (mainWindow) mainWindow.webContents.send("update-status", { status: "up-to-date" });
   });
 
