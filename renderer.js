@@ -497,6 +497,29 @@ if (listPrintersBtn) {
   console.warn("[Renderer] listPrintersBtn DOM element not found.");
 }
 
+const printBlankPeBtn = document.getElementById("print-blank-pe-btn");
+if (printBlankPeBtn) {
+  printBlankPeBtn.addEventListener("click", async () => {
+    printBlankPeBtn.disabled = true;
+    addLog({ level: "info", message: "Blank PE Form: Sending print request..." });
+    try {
+      const response = await fetch("http://127.0.0.1:9876/print-blank-pe", { method: "POST" });
+      if (response.ok) {
+        addLog({ level: "success", message: "Blank PE Form: Sent to printer successfully." });
+      } else {
+        const errText = await response.text();
+        addLog({ level: "error", message: `Blank PE Form: Failed - ${errText}` });
+      }
+    } catch (error) {
+      addLog({ level: "error", message: `Blank PE Form: Network Error - ${error.message}` });
+    } finally {
+      printBlankPeBtn.disabled = false;
+    }
+  });
+} else {
+  console.warn("[Renderer] printBlankPeBtn DOM element not found.");
+}
+
 if (openTempDirBtn) {
   openTempDirBtn.addEventListener("click", () => {
     addLog({ level: "info", message: "Temp Folder: Button clicked." });

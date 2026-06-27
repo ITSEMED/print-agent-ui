@@ -465,7 +465,7 @@ function startPrintAgentServer() {
             apiData.newHealthRecord.DateReg = new Date(apiData.newHealthRecord.DateReg);
           }
           
-          pdfBuffer = await generatePEFormBuffer(hn, apiData || null);
+          pdfBuffer = await generatePEFormBuffer(hn, false, null, apiData || null);
           if (!pdfBuffer) {
             return res.status(400).json({ message: "PE buffer is empty" });
           }
@@ -556,6 +556,42 @@ function startPrintAgentServer() {
       } catch (error) {
         logToRenderer("error", `Print-data error: ${error.message}`);
         console.error("Print-data error details:\n", error);
+        res.status(500).send(error.message);
+      }
+    });
+
+    agentApp.post("/print-blank-pe", async (req, res) => {
+      try {
+        logToRenderer("info", "Received blank PE form print request");
+        const { generateBlankPEFormBuffer } = await import(
+          `file://${path.join(__dirname, "./pdf/peform.service.js").replace(/\\/g, '/')}`
+        );
+        const pdfBuffer = await generateBlankPEFormBuffer();
+        const timestamp = new Date().getTime();
+        const fileName = `blank-pe-${timestamp}.pdf`;
+        const tempDir = path.join(app.getPath("temp"), "print-agent-jobs");
+        if (!fs.existsSync(tempDir)) {
+          fs.mkdirSync(tempDir, { recursive: true });
+        }
+        const tempFilePath = path.join(tempDir, fileName);
+        await fs.promises.writeFile(tempFilePath, pdfBuffer);
+        logToRenderer("info", `Blank PE PDF saved to: ${tempFilePath}`);
+        const printOptions = {
+          printer: sessionSelectedPrinters["reportDoc"] || "",
+          silent: true,
+        };
+        logToRenderer("info", `Printing blank PE with options: ${JSON.stringify(printOptions)}`);
+        await print(tempFilePath, printOptions);
+        try {
+          await fs.promises.unlink(tempFilePath);
+          logToRenderer("info", `Deleted temp file: ${fileName}`);
+        } catch (deleteError) {
+          logToRenderer("warn", `Failed to delete temp file: ${fileName} - ${deleteError.message}`);
+        }
+        res.send("Blank PE form print job sent successfully");
+      } catch (error) {
+        logToRenderer("error", `Blank PE print error: ${error.message}`);
+        console.error("Blank PE print error details:\n", error);
         res.status(500).send(error.message);
       }
     });
