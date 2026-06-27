@@ -874,6 +874,23 @@ ipcMain.on("update-install", () => {
 
 ipcMain.handle("get-app-version", () => app.getVersion());
 
+ipcMain.handle("save-blank-pe", async () => {
+  const { generateBlankPEFormBuffer } = await import(
+    `file://${path.join(__dirname, "./pdf/peform.service.js").replace(/\\/g, "/")}`
+  );
+  const pdfBuffer = await generateBlankPEFormBuffer();
+  const { dialog } = require("electron");
+  const { filePath } = await dialog.showSaveDialog(mainWindow, {
+    title: "บันทึก Blank PE Form",
+    defaultPath: "Blank-PE-Form.pdf",
+    filters: [{ name: "PDF", extensions: ["pdf"] }],
+  });
+  if (!filePath) return { success: false };
+  await fs.promises.writeFile(filePath, pdfBuffer);
+  shell.openPath(filePath);
+  return { success: true };
+});
+
 ipcMain.on("check-for-updates", () => {
   if (!app.isPackaged) {
     if (mainWindow) mainWindow.webContents.send("update-status", { status: "error" });

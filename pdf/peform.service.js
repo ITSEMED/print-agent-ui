@@ -280,12 +280,12 @@ const createPEFormPDF = async (data, blankMode = false) => {
             .text('ตรวจสุขภาพวันที่ (Checkup Date)', margin.left, 45)
             .font(fontPaths.thSarabunNewBold)
             .fontSize(12)
-            .text(dateTimeString, margin.left + 118, 45);
+            .text(blankMode ? '' : dateTimeString, margin.left + 118, 45);
     } catch (error) {
         doc.fontSize(12)
             .text('ตรวจสุขภาพวันที่ (Checkup Date)', margin.left, 45)
             .fontSize(12)
-            .text(dateTimeString, margin.left + 118, 45);
+            .text(blankMode ? '' : dateTimeString, margin.left + 118, 45);
     }
 
     // ข้อมูลพื้นฐาน

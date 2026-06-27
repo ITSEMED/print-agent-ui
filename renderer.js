@@ -501,17 +501,16 @@ const printBlankPeBtn = document.getElementById("print-blank-pe-btn");
 if (printBlankPeBtn) {
   printBlankPeBtn.addEventListener("click", async () => {
     printBlankPeBtn.disabled = true;
-    addLog({ level: "info", message: "Blank PE Form: Sending print request..." });
+    addLog({ level: "info", message: "Blank PE Form: กำลังสร้าง PDF..." });
     try {
-      const response = await fetch("http://127.0.0.1:9876/print-blank-pe", { method: "POST" });
-      if (response.ok) {
-        addLog({ level: "success", message: "Blank PE Form: Sent to printer successfully." });
+      const result = await window.electronAPI.saveBlankPE();
+      if (result?.success) {
+        addLog({ level: "success", message: "Blank PE Form: บันทึก PDF เรียบร้อย" });
       } else {
-        const errText = await response.text();
-        addLog({ level: "error", message: `Blank PE Form: Failed - ${errText}` });
+        addLog({ level: "info", message: "Blank PE Form: ยกเลิก" });
       }
     } catch (error) {
-      addLog({ level: "error", message: `Blank PE Form: Network Error - ${error.message}` });
+      addLog({ level: "error", message: `Blank PE Form: Error - ${error.message}` });
     } finally {
       printBlankPeBtn.disabled = false;
     }
