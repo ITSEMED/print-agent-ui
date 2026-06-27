@@ -572,11 +572,17 @@ if (window.electronAPI?.onUpdateStatus) {
     updateStatusBar.innerHTML = "";
     updateStatusBar.style.display = "none";
 
-    if (status === "available") {
+    if (status === "checking") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span>กำลังตรวจสอบอัปเดต...</span>`;
+    } else if (status === "available") {
       updateStatusBar.style.display = "flex";
       updateStatusBar.innerHTML = `<span>พบเวอร์ชันใหม่ ${version}</span>
         <button id="update-download-btn" style="margin-left:8px;padding:2px 10px;font-size:0.85em;cursor:pointer;background:#f39c12;color:#fff;border:none;border-radius:3px;">Download</button>`;
-      document.getElementById("update-download-btn")?.addEventListener("click", () => {
+      document.getElementById("update-download-btn")?.addEventListener("click", (e) => {
+        e.target.disabled = true;
+        e.target.textContent = "กำลังเริ่ม...";
+        updateStatusBar.querySelector("span").textContent = "เริ่มดาวน์โหลด กรุณารอสักครู่...";
         window.electronAPI.downloadUpdate();
       });
     } else if (status === "progress") {
@@ -589,6 +595,14 @@ if (window.electronAPI?.onUpdateStatus) {
       document.getElementById("update-install-btn")?.addEventListener("click", () => {
         window.electronAPI.installUpdate();
       });
+    } else if (status === "up-to-date") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span style="color:#27ae60;">เวอร์ชันล่าสุดแล้ว</span>`;
+      setTimeout(() => { updateStatusBar.style.display = "none"; updateStatusBar.innerHTML = ""; }, 3000);
+    } else if (status === "error") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span style="color:#e74c3c;">ตรวจสอบอัปเดตไม่สำเร็จ</span>`;
+      setTimeout(() => { updateStatusBar.style.display = "none"; updateStatusBar.innerHTML = ""; }, 3000);
     }
   });
 }

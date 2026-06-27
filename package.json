@@ -1,6 +1,6 @@
 {
   "name": "print-agent-ui",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Print Agent",
   "main": "main.js",
   "scripts": {

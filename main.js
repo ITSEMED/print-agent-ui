@@ -874,6 +874,11 @@ ipcMain.on("update-install", () => {
 ipcMain.handle("get-app-version", () => app.getVersion());
 
 ipcMain.on("check-for-updates", () => {
+  if (!app.isPackaged) {
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "error" });
+    logToRenderer("warn", "Auto-update: ใช้ได้เฉพาะ production build เท่านั้น");
+    return;
+  }
   autoUpdater.checkForUpdates().catch(() => {});
 });
 
