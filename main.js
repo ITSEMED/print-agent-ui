@@ -7,6 +7,7 @@ const express = require("express");
 const { print } = require("pdf-to-printer");
 const axios = require("axios");
 const cors = require("cors");
+const { autoUpdater } = require("electron-updater");
 
 const agentApp = express();
 agentApp.use(express.json({ limit: "50mb" }));
@@ -816,6 +817,60 @@ app.on("window-all-closed", () => {
   }
 });
 
+// --- Auto Updater ---
+const GITHUB_UPDATE_TOKEN = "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";
+
+function setupAutoUpdater() {
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.setFeedURL({
+    provider: "github",
+    owner: "ITSEMED",
+    repo: "print-agent-ui",
+    private: true,
+    token: GITHUB_UPDATE_TOKEN,
+  });
+
+  autoUpdater.on("checking-for-update", () => {
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "checking" });
+  });
+
+  autoUpdater.on("update-available", (info) => {
+    logToRenderer("info", `Auto-update: พบเวอร์ชันใหม่ ${info.version}`);
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "available", version: info.version });
+  });
+
+  autoUpdater.on("update-not-available", () => {
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "up-to-date" });
+  });
+
+  autoUpdater.on("download-progress", (progress) => {
+    const percent = Math.round(progress.percent);
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "progress", percent });
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    logToRenderer("success", `Auto-update: ดาวน์โหลดเวอร์ชัน ${info.version} เสร็จแล้ว พร้อมติดตั้ง`);
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "downloaded", version: info.version });
+  });
+
+  autoUpdater.on("error", (err) => {
+    logToRenderer("warn", `Auto-update: ตรวจสอบอัปเดตไม่สำเร็จ (${err.message})`);
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "error" });
+  });
+}
+
+// IPC: user กด Download
+ipcMain.on("update-download", () => {
+  autoUpdater.downloadUpdate().catch(() => {});
+});
+
+// IPC: user กด Install
+ipcMain.on("update-install", () => {
+  autoUpdater.quitAndInstall();
+});
+
 app.whenReady().then(async () => {
   console.log("[Main Process] App is ready.");
 
@@ -823,6 +878,14 @@ app.whenReady().then(async () => {
   // 'did-finish-load' event of this window to ensure UI is ready for logs.
   createWindow();
   createTray();
+  setupAutoUpdater();
+
+  // ตรวจสอบอัปเดตหลัง window โหลดเสร็จ 3 วินาที (production เท่านั้น)
+  if (app.isPackaged) {
+    setTimeout(() => {
+      autoUpdater.checkForUpdates().catch(() => {});
+    }, 3000);
+  }
 
   app.on("activate", () => {
     console.log("[Main Process] App activated.");

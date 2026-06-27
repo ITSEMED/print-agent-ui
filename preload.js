@@ -21,5 +21,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.send("update-selected-printer", { jobType, printerName }),
   onUIFullyReady: (callback) =>
     ipcRenderer.on("ui-fully-ready", (_event) => callback()),
+
+  // Auto-updater
+  onUpdateStatus: (callback) =>
+    ipcRenderer.on("update-status", (_event, value) => callback(value)),
+  downloadUpdate: () => ipcRenderer.send("update-download"),
+  installUpdate: () => ipcRenderer.send("update-install"),
 });
 console.log("[Preload] electronAPI exposed to main world.");

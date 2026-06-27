@@ -1,6 +1,6 @@
 {
   "name": "print-agent-ui",
-  "version": "2.0.0",
+  "version": "2.0.2",
   "description": "Print Agent",
   "main": "main.js",
   "scripts": {
@@ -8,12 +8,15 @@
     "pack": "electron-builder --dir",
     "dist-win-portable": "electron-builder --win --x64 -c.win.target=portable",
     "dist-win-installer": "electron-builder --win --x64 -c.win.target=nsis",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "build:win": "electron-builder --win --x64 -c.win.target=nsis",
+    "release": "dotenv -e .env -- electron-builder --win --x64 -c.win.target=nsis --publish always"
   },
   "keywords": [],
   "author": "SEMed Living Care Hospital",
   "license": "ISC",
   "devDependencies": {
+    "dotenv-cli": "^11.0.0",
     "electron": "^36.3.1",
     "electron-builder": "^26.0.12"
   },
@@ -21,6 +24,7 @@
     "axios": "^1.9.0",
     "bwip-js": "^4.7.0",
     "cors": "^2.8.5",
+    "electron-updater": "^6.8.9",
     "express": "^5.1.0",
     "jsbarcode": "^3.12.1",
     "pdf-lib": "^1.17.1",
@@ -55,17 +59,28 @@
       "!{babel.config.js,jest.config.js,README.md}",
       "!package-lock.json"
     ],
+    "publish": {
+      "provider": "github",
+      "owner": "ITSEMED",
+      "repo": "print-agent-ui"
+    },
     "win": {
       "target": [
         {
-          "target": "portable",
+          "target": "nsis",
           "arch": [
             "x64"
           ]
         }
       ],
       "icon": "assets/icon.ico",
-      "requestedExecutionLevel": "asInvoker"
+      "requestedExecutionLevel": "requireAdministrator"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": true,
+      "allowToChangeInstallationDirectory": false,
+      "deleteAppDataOnUninstall": false
     }
   }
 }

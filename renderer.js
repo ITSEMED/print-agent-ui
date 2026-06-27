@@ -547,6 +547,35 @@ if (openTempDirBtn) {
   console.warn("[Renderer] openTempDirBtn DOM element not found.");
 }
 
+// --- Auto Updater Status ---
+const updateStatusBar = document.getElementById("update-status-bar");
+if (window.electronAPI?.onUpdateStatus) {
+  window.electronAPI.onUpdateStatus(({ status, version, percent }) => {
+    if (!updateStatusBar) return;
+    updateStatusBar.innerHTML = "";
+    updateStatusBar.style.display = "none";
+
+    if (status === "available") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span>พบเวอร์ชันใหม่ ${version}</span>
+        <button id="update-download-btn" style="margin-left:8px;padding:2px 10px;font-size:0.85em;cursor:pointer;background:#f39c12;color:#fff;border:none;border-radius:3px;">Download</button>`;
+      document.getElementById("update-download-btn")?.addEventListener("click", () => {
+        window.electronAPI.downloadUpdate();
+      });
+    } else if (status === "progress") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span>กำลังดาวน์โหลด... ${percent}%</span>`;
+    } else if (status === "downloaded") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span>เวอร์ชัน ${version} พร้อมติดตั้ง</span>
+        <button id="update-install-btn" style="margin-left:8px;padding:2px 10px;font-size:0.85em;cursor:pointer;background:#27ae60;color:#fff;border:none;border-radius:3px;">ติดตั้งเดี๋ยวนี้</button>`;
+      document.getElementById("update-install-btn")?.addEventListener("click", () => {
+        window.electronAPI.installUpdate();
+      });
+    }
+  });
+}
+
 // --- Initial Load ---
 document.addEventListener("DOMContentLoaded", () => {
   console.log("[Renderer] DOMContentLoaded event fired.");
