@@ -818,7 +818,7 @@ app.on("window-all-closed", () => {
 });
 
 // --- Auto Updater ---
-const GITHUB_UPDATE_TOKEN = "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";
+const GITHUB_UPDATE_TOKEN = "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";
 
 function setupAutoUpdater() {
   autoUpdater.autoDownload = false;
