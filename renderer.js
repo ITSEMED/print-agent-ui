@@ -548,10 +548,19 @@ if (openTempDirBtn) {
 }
 
 // --- App Version ---
-if (window.electronAPI?.onAppVersion) {
-  window.electronAPI.onAppVersion((version) => {
+if (window.electronAPI?.getAppVersion) {
+  window.electronAPI.getAppVersion().then((version) => {
     const el = document.getElementById("app-version");
     if (el) el.textContent = `v${version}`;
+  });
+}
+
+// --- Check Update Button ---
+const checkUpdateBtn = document.getElementById("check-update-btn");
+if (checkUpdateBtn) {
+  checkUpdateBtn.addEventListener("click", () => {
+    window.electronAPI.checkForUpdates();
+    addLog({ level: "info", message: "Auto-update: กำลังตรวจสอบอัปเดต..." });
   });
 }
 

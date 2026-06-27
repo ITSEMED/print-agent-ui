@@ -715,7 +715,6 @@ function createWindow() {
     // << ส่งสัญญาณว่า UI และ Main Process พร้อมสำหรับขั้นตอนต่อไป (เช่น การดึง printers) >>
     console.log('[Main Process DEBUG] Sending "ui-fully-ready" to renderer.');
     mainWindow.webContents.send("ui-fully-ready");
-    mainWindow.webContents.send("app-version", app.getVersion());
   });
 
   mainWindow.on("close", (event) => {
@@ -870,6 +869,12 @@ ipcMain.on("update-download", () => {
 // IPC: user กด Install
 ipcMain.on("update-install", () => {
   autoUpdater.quitAndInstall();
+});
+
+ipcMain.handle("get-app-version", () => app.getVersion());
+
+ipcMain.on("check-for-updates", () => {
+  autoUpdater.checkForUpdates().catch(() => {});
 });
 
 app.whenReady().then(async () => {
