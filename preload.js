@@ -27,5 +27,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.on("update-status", (_event, value) => callback(value)),
   downloadUpdate: () => ipcRenderer.send("update-download"),
   installUpdate: () => ipcRenderer.send("update-install"),
+  onAppVersion: (callback) =>
+    ipcRenderer.on("app-version", (_event, value) => callback(value)),
 });
 console.log("[Preload] electronAPI exposed to main world.");

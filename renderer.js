@@ -547,6 +547,14 @@ if (openTempDirBtn) {
   console.warn("[Renderer] openTempDirBtn DOM element not found.");
 }
 
+// --- App Version ---
+if (window.electronAPI?.onAppVersion) {
+  window.electronAPI.onAppVersion((version) => {
+    const el = document.getElementById("app-version");
+    if (el) el.textContent = `v${version}`;
+  });
+}
+
 // --- Auto Updater Status ---
 const updateStatusBar = document.getElementById("update-status-bar");
 if (window.electronAPI?.onUpdateStatus) {
