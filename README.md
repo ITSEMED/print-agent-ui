@@ -1,13 +1,15 @@
 Print Agent
 ใช้สำหรับช่วยปริ้นเอกสาร,สติกเกอร์ อัตโนมัติ สำหรับเว็บลงทะเบียนงาน Checkup (https://semedcheckup.azurewebsites.net/)
 
-v.2.0.2
+v.2.0.8 (ล่าสุด)
 
-- แก้ label HN > CN 
-
-v.2.0.1
-
-- เพิ่มโหมดการ print PE blank form
+- เพิ่มระบบ Auto-update ผ่าน GitHub Releases (electron-updater)
+- เพิ่มปุ่ม Check Update ตรวจสอบอัปเดตด้วยตนเอง
+- แสดงเลขเวอร์ชันปัจจุบันใน header
+- Blank PE Form: บันทึกเป็น PDF แทนการปริ้นโดยตรง
+- Blank PE Form: ซ่อนวันที่ตรวจสุขภาพ
+- แก้บัค paperSize ของ sticker ที่แสดง [object Object]
+- แก้ label HN > CN
 
 v.2.0.0
 
@@ -20,4 +22,3 @@ v.1.0.2
 v.1.0.1
 
 - แก้บัคชื่อเครื่องปริ้นภาษาไทย
-
