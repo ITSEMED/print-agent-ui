@@ -86,19 +86,6 @@ const fetchPEFormData = async (hn, apiData) => {
             throw new Error('ไม่พบจุดตรวจ PE Form');
         }
 
-        // คำนวณอายุ
-        const calculateAge = (birthDate) => {
-            if (!birthDate) return '';
-            const birth = new Date(birthDate);
-            const today = new Date();
-            let age = today.getFullYear() - birth.getFullYear();
-            const monthDiff = today.getMonth() - birth.getMonth();
-            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-                age--;
-            }
-            return age.toString();
-        };
-
         // หา patientCN
         let patientCN = patient.hn; // fallback to HN
         if (patient.cnGroupMemberships && patient.cnGroupMemberships.length > 0) {
@@ -117,7 +104,7 @@ const fetchPEFormData = async (hn, apiData) => {
             registeredViaCard: registeredViaCardData || false,
             peNote,
             patientCN,
-            age: calculateAge(patient.birth_date)
+            age: patient.age != null ? String(patient.age) : ''
         };
     } catch (error) {
         console.error(`Error fetching PE Form data for HN: ${hn}`, error);
