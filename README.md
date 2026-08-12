@@ -1,7 +1,11 @@
 Print Agent
 ใช้สำหรับช่วยปริ้นเอกสาร,สติกเกอร์ อัตโนมัติ สำหรับเว็บลงทะเบียนงาน Checkup (https://semedcheckup.azurewebsites.net/)
 
-v.2.0.8 (ล่าสุด)
+v.2.0.9 (ล่าสุด)
+- แก้ไขการแสดงอายุ ไม่คำนวนอายุ ถ้าไม่มี ไม่แสดง
+
+
+v.2.0.8 
 
 - เพิ่มระบบ Auto-update ผ่าน GitHub Releases (electron-updater)
 - เพิ่มปุ่ม Check Update ตรวจสอบอัปเดตด้วยตนเอง
