@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit'
 import { fontPaths, imagePaths } from '../config/pdf.config.js'
 import bwipjs from 'bwip-js'
+import fs from 'fs'
 
 
 //  leading zero
@@ -10,14 +11,32 @@ const padTo2Digits = (num) => {
 
 const convertToBuddhistYear = (dateReg) => {
     if (!dateReg) return null;
-    const christianYear = dateReg.toString().slice(-4);
-    return parseInt(christianYear) + 543;
+    // ถ้าเป็น Date object ให้ใช้ getFullYear()
+    if (dateReg instanceof Date) {
+        return dateReg.getFullYear() + 543;
+    }
+    // ถ้าเป็น Int (ปี พ.ศ.) อยู่แล้ว ให้ใช้ตรงๆ
+    if (typeof dateReg === 'number') {
+        return dateReg;
+    }
+    // ถ้าเป็น string ให้แปลงเป็น number ก่อน
+    const christianYear = parseInt(dateReg.toString().slice(-4));
+    return christianYear + 543;
 };
 
 const getChristianYear = (dateReg) => {
     if (!dateReg) return null;
-    const christianYear = dateReg.toString().slice(-4);
-    return parseInt(christianYear);
+    // ถ้าเป็น Date object ให้ใช้ getFullYear()
+    if (dateReg instanceof Date) {
+        return dateReg.getFullYear();
+    }
+    // ถ้าเป็น Int (ปี พ.ศ.) อยู่แล้ว ให้ลบ 543 เพื่อแปลงเป็น ค.ศ.
+    if (typeof dateReg === 'number') {
+        return dateReg - 543;
+    }
+    // ถ้าเป็น string ให้แปลงเป็น number ก่อน
+    const christianYear = parseInt(dateReg.toString().slice(-4));
+    return christianYear;
 };
 
 const formatBirthDate = (birthDate) => {
@@ -57,23 +76,35 @@ const fetchPEFormData = async (hn, apiData) => {
             throw new Error('ไม่พบข้อมูลจาก API');
         }
 
-        const { employeeWithCheckups, peStation, peFormStationId, oldHealthRecord, newHealthRecord, registeredViaCard } = apiData;
+        const { patient, peStation: peStationData, peFormStationId: peFormStationIdData, oldHealthRecord: oldHealthRecordData, newHealthRecord: newHealthRecordData, registeredViaCard: registeredViaCardData } = apiData;
 
-        if (!employeeWithCheckups) {
-            throw new Error(`ไม่พบข้อมูลพนักงาน HN: ${hn}`);
+        if (!patient) {
+            throw new Error(`ไม่พบข้อมูลผู้ป่วย HN: ${hn}`);
         }
 
-        if (!peStation) {
+        if (!peStationData) {
             throw new Error('ไม่พบจุดตรวจ PE Form');
         }
 
+        // หา patientCN
+        let patientCN = patient.hn; // fallback to HN
+        if (patient.cnGroupMemberships && patient.cnGroupMemberships.length > 0) {
+            patientCN = patient.cnGroupMemberships[0]?.cn || patient.hn;
+        }
+
+        // หา peNote
+        const peNote = patient.cnGroupMemberships?.[0]?.cnGroup?.peNote || '';
+
         return {
-            employeeWithCheckups,
-            peStation,
-            peFormStationId,
-            oldHealthRecord,
-            newHealthRecord,
-            registeredViaCard
+            patient,
+            peStation: peStationData,
+            peFormStationId: peFormStationIdData,
+            oldHealthRecord: oldHealthRecordData,
+            newHealthRecord: newHealthRecordData,
+            registeredViaCard: registeredViaCardData || false,
+            peNote,
+            patientCN,
+            age: patient.age != null ? String(patient.age) : ''
         };
     } catch (error) {
         console.error(`Error fetching PE Form data for HN: ${hn}`, error);
@@ -81,8 +112,8 @@ const fetchPEFormData = async (hn, apiData) => {
     }
 };
 
-const createPEFormPDF = async (data) => {
-    const { employeeWithCheckups, peStation, oldHealthRecord, newHealthRecord, peFormStationId, registeredViaCard } = data;
+const createPEFormPDF = async (data, blankMode = false) => {
+    const { patient, peStation, oldHealthRecord, newHealthRecord, peFormStationId, registeredViaCard, peNote, patientCN, age } = data;
 
     const margin = {
         top: 10,
@@ -126,39 +157,53 @@ const createPEFormPDF = async (data) => {
     doc.undash()
         .strokeColor('#000000');
 
-    // สร้าง Barcode แบบไม่มีตัวเลขด้านล่าง
-    const barcodeBuffer = await new Promise((resolve, reject) => {
-        bwipjs.toBuffer({
-            bcid: 'code128',
-            text: `${employeeWithCheckups.hn}.${peFormStationId}`,
-            scale: 1,
-            height: 6,
-            width: 1,
-            includetext: false,
-            backgroundcolor: 'FFFFFF',
-            barcolor: '000000',
-            padding: 0,
-            dpi: 300,
-        }, (err, png) => {
-            if (err) reject(err);
-            else resolve(png);
+    if (!blankMode) {
+        // สร้าง Barcode
+        const barcodeBuffer = await new Promise((resolve, reject) => {
+            bwipjs.toBuffer({
+                bcid: 'code128',
+                text: `${patientCN}.${peFormStationId}`,
+                scale: 1,
+                height: 6,
+                width: 1,
+                includetext: false,
+                backgroundcolor: 'FFFFFF',
+                barcolor: '000000',
+                padding: 0,
+                dpi: 300,
+            }, (err, png) => {
+                if (err) reject(err);
+                else resolve(png);
+            });
         });
-    });
 
-    // วาง Barcode
-    doc.image(barcodeBuffer, 45, 10, {
-        width: 120,
-        align: 'left',
-    });
+        // วาง Barcode
+        try {
+            doc.image(barcodeBuffer, 45, 10, {
+                width: 120,
+                align: 'left',
+            });
+        } catch (error) {
+            console.warn('Could not load barcode image:', error);
+        }
 
-    // เขียนตัวเลขแยกต่างหาก
-    const barcodeText = `${employeeWithCheckups.hn}.${peFormStationId}`;
-    doc.font(fontPaths.thSarabunNewBold)
-        .fontSize(14)
-        .text(barcodeText, 45, 30, {
-            width: 120,
-            align: 'center'
-        });
+        // เขียนตัวเลขแยกต่างหาก
+        const barcodeText = `${patientCN}.${peFormStationId}`;
+        try {
+            doc.font(fontPaths.thSarabunNewBold)
+                .fontSize(14)
+                .text(barcodeText, 45, 30, {
+                    width: 120,
+                    align: 'center'
+                });
+        } catch (error) {
+            doc.fontSize(14)
+                .text(barcodeText, 45, 30, {
+                    width: 120,
+                    align: 'center'
+                });
+        }
+    }
 
     // หัวกระดาษ
     doc.font(fontPaths.thSarabunNew)
@@ -173,21 +218,41 @@ const createPEFormPDF = async (data) => {
         );
 
     // โลโก้โรงพยาบาล
-    doc.image(imagePaths.semedLogo, 430, 10, { width: 80 });
-    doc.image(imagePaths.SGSISO, 520, 10, { width: 60 });
+    try {
+        if (imagePaths.semedLogo) {
+            doc.image(imagePaths.semedLogo, 430, 10, { width: 80 });
+        }
+        if (imagePaths.SGSISO) {
+            doc.image(imagePaths.SGSISO, 520, 10, { width: 60 });
+        }
+    } catch (error) {
+        console.warn('Could not load logo images:', error);
+    }
 
     // หัวข้อหลัก
-    doc.font(fontPaths.thSarabunNewBold)
-        .fontSize(14)
-        .text('ข้อมูลส่วนตัวและประวัติสุขภาพ', margin.left, 30, {
-            width: doc.page.width - margin.left - margin.right,
-            align: 'center'
-        })
-        .fontSize(14)
-        .text('(Personal Information and Health history)', margin.left, 45, {
-            width: doc.page.width - margin.left - margin.right,
-            align: 'center'
-        });
+    try {
+        doc.font(fontPaths.thSarabunNewBold)
+            .fontSize(14)
+            .text('ข้อมูลส่วนตัวและประวัติสุขภาพ', margin.left, 30, {
+                width: doc.page.width - margin.left - margin.right,
+                align: 'center'
+            })
+            .fontSize(14)
+            .text('(Personal Information and Health history)', margin.left, 45, {
+                width: doc.page.width - margin.left - margin.right,
+                align: 'center'
+            });
+    } catch (error) {
+        doc.fontSize(14)
+            .text('ข้อมูลส่วนตัวและประวัติสุขภาพ', margin.left, 30, {
+                width: doc.page.width - margin.left - margin.right,
+                align: 'center'
+            })
+            .text('(Personal Information and Health history)', margin.left, 45, {
+                width: doc.page.width - margin.left - margin.right,
+                align: 'center'
+            });
+    }
 
     // สร้างวันที่และเวลาปัจจุบัน
     const currentDate = new Date();
@@ -196,38 +261,65 @@ const createPEFormPDF = async (data) => {
     const dateTimeString = `${formattedDate} ${formattedTime}`;
 
     // แสดงวันที่และเวลา
-    doc.font(fontPaths.thSarabunNew)
-        .fontSize(12)
-        .text('ตรวจสุขภาพวันที่ (Checkup Date)', margin.left, 45)
-        .font(fontPaths.thSarabunNewBold)
-        .fontSize(12)
-        .text(dateTimeString, margin.left + 118, 45);
+    try {
+        doc.font(fontPaths.thSarabunNew)
+            .fontSize(12)
+            .text('ตรวจสุขภาพวันที่ (Checkup Date)', margin.left, 45)
+            .font(fontPaths.thSarabunNewBold)
+            .fontSize(12)
+            .text(blankMode ? '' : dateTimeString, margin.left + 118, 45);
+    } catch (error) {
+        doc.fontSize(12)
+            .text('ตรวจสุขภาพวันที่ (Checkup Date)', margin.left, 45)
+            .fontSize(12)
+            .text(blankMode ? '' : dateTimeString, margin.left + 118, 45);
+    }
 
     // ข้อมูลพื้นฐาน
-    doc.font(fontPaths.thSarabunNew)
-        .fontSize(12);
-    doc.text('ชื่อ (Name)', margin.left, 65)
-        .font(fontPaths.thSarabunNewBold)
-        .fontSize(13)
-        .text(`${oldHealthRecord?.employee?.prefix} ${oldHealthRecord?.employee?.firstName} ${oldHealthRecord?.employee?.lastName}` || '', 60, 64)
-        .font(fontPaths.thSarabunNew)
-        .fontSize(12)
-        .text('เพศ (Sex)', 20, 65, { align: 'center' })
-        .font(fontPaths.thSarabunNewBold)
-        .fontSize(13)
-        .text(`${oldHealthRecord?.employee?.gender || ''}`, 330, 64)
-        .fontSize(12)
-        .font(fontPaths.thSarabunNew)
-        .text('หมู่เลือด (Blood Group)', 400, 65)
-        .font(fontPaths.thSarabunNewBold)
-        .fontSize(13)
-        .text(`${oldHealthRecord?.bloodGroup || ''}`, 490, 64)
-        .font(fontPaths.thSarabunNew)
-        .fontSize(12)
-        .text('ฝ่าย / แผนก (Department)', margin.left, 80)
-        .font(fontPaths.thSarabunNewBold)
-        .fontSize(13)
-        .text(`${oldHealthRecord?.employee?.department || ''}`, 110, 79);
+    try {
+        doc.font(fontPaths.thSarabunNew)
+            .fontSize(12);
+        doc.text('ชื่อ (Name)', margin.left, 65)
+            .font(fontPaths.thSarabunNewBold)
+            .fontSize(13)
+            .text(`${oldHealthRecord?.patient?.prefix || ''} ${oldHealthRecord?.patient?.first_name || ''} ${oldHealthRecord?.patient?.last_name || ''}`, 60, 64)
+            .font(fontPaths.thSarabunNew)
+            .fontSize(12)
+            .text('เพศ (Sex)', 20, 65, { align: 'center' })
+            .font(fontPaths.thSarabunNewBold)
+            .fontSize(13)
+            .text(`${oldHealthRecord?.patient?.gender || ''}`, 330, 64)
+            .fontSize(12)
+            .font(fontPaths.thSarabunNew)
+            .text('หมู่เลือด (Blood Group)', 400, 65)
+            .font(fontPaths.thSarabunNewBold)
+            .fontSize(13)
+            .text(`${oldHealthRecord?.bloodGroup || ''}`, 490, 64)
+            .font(fontPaths.thSarabunNew)
+            .fontSize(12)
+            .text('ฝ่าย / แผนก (Department)', margin.left, 80)
+            .font(fontPaths.thSarabunNewBold)
+            .fontSize(13)
+            .text(`${oldHealthRecord?.patient?.department || ''}`, 110, 79);
+    } catch (error) {
+        // Fallback to default font
+        doc.fontSize(12)
+            .text('ชื่อ (Name)', margin.left, 65)
+            .fontSize(13)
+            .text(`${oldHealthRecord?.patient?.prefix || ''} ${oldHealthRecord?.patient?.first_name || ''} ${oldHealthRecord?.patient?.last_name || ''}`, 60, 64)
+            .fontSize(12)
+            .text('เพศ (Sex)', 20, 65, { align: 'center' })
+            .fontSize(13)
+            .text(`${oldHealthRecord?.patient?.gender || ''}`, 330, 64)
+            .fontSize(12)
+            .text('หมู่เลือด (Blood Group)', 400, 65)
+            .fontSize(13)
+            .text(`${oldHealthRecord?.bloodGroup || ''}`, 490, 64)
+            .fontSize(12)
+            .text('ฝ่าย / แผนก (Department)', margin.left, 80)
+            .fontSize(13)
+            .text(`${oldHealthRecord?.patient?.department || ''}`, 110, 79);
+    }
 
     // กรอบใหญ่
     doc.lineWidth(1.5)  // เพิ่มความหนาของเส้น (ค่าปกติคือ 1)
@@ -268,14 +360,7 @@ const createPEFormPDF = async (data) => {
 
 
     // ปีใหม่
-    // const newBuddhistYear = newHealthRecord?.DateReg ? convertToBuddhistYear(newHealthRecord.DateReg) : null;
-    // doc.font(fontPaths.thSarabunNewBold)
-    //     .fontSize(10)
-    //     .text('ปี ' + (newBuddhistYear || '.......................'), 315, 118);
-
-
-    const currentYear = new Date().getFullYear(); // ปี ค.ศ.
-    const newBuddhistYear = currentYear + 543;       // ปี พ.ศ.
+    const newBuddhistYear = newHealthRecord?.DateReg ? convertToBuddhistYear(newHealthRecord.DateReg) : null;
     doc.font(fontPaths.thSarabunNewBold)
         .fontSize(10)
         .text('ปี ' + (newBuddhistYear || '.......................'), 315, 118);
@@ -310,10 +395,10 @@ const createPEFormPDF = async (data) => {
         .fontSize(10)
         .text('ความดันโลหิต (Blood Pressure)', 15, 157)
         .font(fontPaths.thSarabunNew)
-        .text(` ${oldHealthRecord?.systolicBp || ''} / ${oldHealthRecord?.diastolicBp || ''}`, 215, 157)
+        .text(` ${oldHealthRecord?.bpSys || ''} / ${oldHealthRecord?.bpDia || ''}`, 215, 157)
         .text('มม.ปรอท', 252, 157);
     doc.font(fontPaths.thSarabunNew)
-        .text(` ${newHealthRecord?.systolicBp || ''} / ${newHealthRecord?.diastolicBp || ''}`, 305, 157)
+        .text(` ${newHealthRecord?.bpSys || ''} / ${newHealthRecord?.bpDia || ''}`, 305, 157)
         .text('มม.ปรอท', 340, 157);
 
     doc.moveTo(10, 169).lineTo(370, 169).stroke(); //เส้นแบ่งบรรทัด
@@ -322,9 +407,9 @@ const createPEFormPDF = async (data) => {
         .fontSize(10)
         .text('ชีพจร (Pulse)', 15, 170)
         .font(fontPaths.thSarabunNew)
-        .text(` ${oldHealthRecord?.pulse || ''}`, 225, 170)
+        .text(` ${oldHealthRecord?.pulseRate || ''}`, 225, 170)
         .text('ครั้ง/นาที', 250, 170)
-        .text(` ${newHealthRecord?.pulse || ''}`, 305, 170)
+        .text(` ${newHealthRecord?.pulseRate || ''}`, 305, 170)
         .text('ครั้ง/นาที', 340, 170);
 
     doc.moveTo(10, 182).lineTo(370, 182).stroke(); //เส้นแบ่งบรรทัด
@@ -379,10 +464,8 @@ const createPEFormPDF = async (data) => {
         }
     };
 
-    // รวบรวมชื่อรายการตรวจ
-    const checkupNames = newHealthRecord?.employee?.checkups
-        ?.filter(checkup => checkup.checkupItem.isShow === true)
-        ?.map(checkup => checkup.checkupItem.name) || [];
+    // รวบรวมชื่อรายการตรวจ (ใช้ nameEn ถ้ามี ไม่เช่นนั้นใช้ name)
+    const checkupNames = newHealthRecord?.patient?.patientExaminationItems?.map((item) => item.medicalItem.nameEn || item.medicalItem.name) || [];
 
     doc.font(fontPaths.thSarabunNewBold)
         .fontSize(10)
@@ -390,7 +473,7 @@ const createPEFormPDF = async (data) => {
 
     // ถ้าไม่มี HbsAb ให้ขีดฆ่าข้อความ
     const hasHbsAb = checkupNames.some(name => name.toLowerCase().includes('hbsab'));
-    if (!hasHbsAb) {
+    if (!hasHbsAb && !blankMode) {
         const strikeText = 'ประวัติการฉีดวัคซีนไวรัสตับอักเสบบี ( ครบ 3 เข็ม )';
         const textWidth = doc.widthOfString(strikeText, { font: fontPaths.thSarabunNewBold, size: 10 });
         // วาดเส้นขีดฆ่าตรงกลางข้อความ
@@ -454,10 +537,10 @@ const createPEFormPDF = async (data) => {
     const hasFastingRelated = checkupNames.some(name =>
         fastingKeywords.some(keyword => name.toLowerCase().includes(keyword))
     );
-    if (!hasFastingRelated) {
+    if (!hasFastingRelated && !blankMode) {
         doc.lineWidth(2)
             .moveTo(280, 267).lineTo(370, 267).stroke()
-            .lineWidth(1); // รีเซ็ตความหนาเส้นกลับเป็นปกติ
+            .lineWidth(1);
     }
 
     doc.font(fontPaths.thSarabunNew)
@@ -483,8 +566,8 @@ const createPEFormPDF = async (data) => {
         .font(fontPaths.thSarabunNew)
         .text(` ${oldHealthRecord?.pregnant || ''}`, 210, 292)
 
-    // เงื่อนไขที่ 3: ถ้าเป็นเพศชาย ให้ขีดฆ่าข้อความ 'ตั้งครรภ์ (Pregnant)'
-    const isMale = employeeWithCheckups?.gender === 'ชาย';
+    // เงื่อนไข: ถ้าเป็นเพศชาย ให้ขีดฆ่าข้อความ 'ตั้งครรภ์ (Pregnant)'
+    const isMale = patient?.gender === 'ชาย';
     if (isMale) {
         const strikeText = 'ตั้งครรภ์ (Pregnant)';
         const textWidth = doc.widthOfString(strikeText, { font: fontPaths.thSarabunNewBold, size: 10 });
@@ -509,10 +592,12 @@ const createPEFormPDF = async (data) => {
         .text(` ${oldHealthRecord?.chemicalContact || ''}`, 210, 307)
 
     const chemicalSuffixes = ['in blood', 'in serum', 'in urine'];
-    const hasChemicalRelated = checkupNames.some(name =>
+    const chemicalItems = checkupNames.filter(name =>
         chemicalSuffixes.some(suffix => name.toLowerCase().endsWith(suffix))
     );
-    if (!hasChemicalRelated) {
+    const onlyMethUrine = chemicalItems.length === 1 &&
+        chemicalItems[0].toLowerCase() === 'methamphetamine in urine';
+    if ((chemicalItems.length === 0 || onlyMethUrine) && !blankMode) {
         doc.lineWidth(2)
             .moveTo(280, 313).lineTo(370, 313).stroke()
             .lineWidth(1);
@@ -527,32 +612,55 @@ const createPEFormPDF = async (data) => {
 
     doc.moveTo(10, 320).lineTo(370, 320).stroke(); //เส้นแบ่งบรรทัด
 
-    doc.font(fontPaths.thSarabunNew)
-        .fontSize(10)
-        .text('ว/ด/ป เกิด (Birth Date)', 15, 321)
-        .font(fontPaths.thSarabunNewBold)
-        .fontSize(12)
-        .text(formatBirthDateThai(oldHealthRecord?.employee?.birthDate) || '', 90, 319)
-        .font(fontPaths.thSarabunNew)
-        .fontSize(10)
-        .text('อายุ (Old)', 50, 331)
-        .font(fontPaths.thSarabunNewBold)
-        .fontSize(12)
-        .text(` ${employeeWithCheckups?.age || ''}`, 85, 329)
-        .font(fontPaths.thSarabunNew)
-        .fontSize(10)
-        .text('ปี', 105, 331)
-
-        // แสดงข้อความลงทะเบียนผ่านบัตรประชาชน
-    if (registeredViaCard) {
-        doc.font(fontPaths.thSarabunNewBold)
-        .fontSize(7)
-            .text('(ลงทะเบียนผ่านบัตรประชาชน)', 165, 323)
+    try {
+        doc.font(fontPaths.thSarabunNew)
+            .fontSize(10)
+            .text('ว/ด/ป เกิด (Birth Date)', 15, 321)
+            .font(fontPaths.thSarabunNewBold)
+            .fontSize(12)
+            .text(formatBirthDateThai(oldHealthRecord?.patient?.birth_date) || '', 90, 319)
+            .font(fontPaths.thSarabunNew)
+            .fontSize(10)
+            .text('อายุ (Old)', 50, 331)
+            .font(fontPaths.thSarabunNewBold)
+            .fontSize(12)
+            .text(` ${age || ''}`, 85, 329)
+            .font(fontPaths.thSarabunNew)
+            .fontSize(10)
+            .text('ปี', 105, 331);
+    } catch (error) {
+        doc.fontSize(10)
+            .text('ว/ด/ป เกิด (Birth Date)', 15, 321)
+            .fontSize(12)
+            .text(formatBirthDateThai(oldHealthRecord?.patient?.birth_date) || '', 90, 319)
+            .fontSize(10)
+            .text('อายุ (Old)', 50, 331)
+            .fontSize(12)
+            .text(` ${age || ''}`, 85, 329)
+            .fontSize(10)
+            .text('ปี', 105, 331);
     }
 
-    doc.font(fontPaths.thSarabunNew)
-        .fontSize(10)
-        .text(employeeWithCheckups.hnGroup?.peNote || '', 230, 321, { width: 135, height: 30, lineBreak: true })
+    // แสดงข้อความลงทะเบียนผ่านบัตรประชาชน
+    if (registeredViaCard) {
+        try {
+            doc.font(fontPaths.thSarabunNewBold)
+                .fontSize(7)
+                .text('(ลงทะเบียนผ่านบัตรประชาชน)', 165, 323);
+        } catch (error) {
+            doc.fontSize(7)
+                .text('(ลงทะเบียนผ่านบัตรประชาชน)', 165, 323);
+        }
+    }
+
+    try {
+        doc.font(fontPaths.thSarabunNew)
+            .fontSize(10)
+            .text(peNote || '', 230, 321, { width: 135, height: 30, lineBreak: true });
+    } catch (error) {
+        doc.fontSize(10)
+            .text(peNote || '', 230, 321, { width: 135, height: 30, lineBreak: true });
+    }
 
     doc.font(fontPaths.thSarabunNew)
         .fontSize(10)
@@ -563,6 +671,13 @@ const createPEFormPDF = async (data) => {
         .fontSize(10)
         .text('...................................................................', 220, 357)
         .text('ผู้บันทึก (Recorder)', 255, 369)
+
+    if (fs.existsSync(imagePaths.qrPolicy)) {
+        doc.image(imagePaths.qrPolicy, 175, 338, { width: 30, height: 30 });
+        doc.font(fontPaths.thSarabunNew).fontSize(6)
+            .text('นโยบายความเป็นส่วนตัว', 170, 367, { width: 40, align: 'center' })
+            .text('(Privacy Notice)', 170, 373, { width: 40, align: 'center' });
+    }
 
     doc.font(fontPaths.thSarabunNewBold)
         .fontSize(7)
@@ -743,10 +858,12 @@ const createPEFormPDF = async (data) => {
 
 
     // แสดงรายการตรวจ
+    const newBuddhistYearForList = newHealthRecord?.DateReg ? convertToBuddhistYear(newHealthRecord.DateReg) : null;
+    const newChristianYearForList = newHealthRecord?.DateReg ? getChristianYear(newHealthRecord.DateReg) : null;
     doc.font(fontPaths.thSarabunNewBold)
         .fontSize(6)
-        .text('รายการตรวจสุขภาพ ปี ' + (newBuddhistYear || '.......................') +
-            '   ( List of checkup ' + (currentYear || '.......................') + ' )', 375, 347);
+        .text('รายการตรวจสุขภาพ ปี ' + (newBuddhistYearForList || '.......................') +
+            '   ( List of checkup ' + (newChristianYearForList || '.......................') + ' )', 375, 347);
 
     const truncateText = (text, maxWidth, doc, fontSize) => {
         doc.fontSize(fontSize);
@@ -790,9 +907,9 @@ const createPEFormPDF = async (data) => {
 
     doc.font(fontPaths.thSarabunNew)
         .fontSize(8)
-        .text('วันที่ประกาศใช้ 26/9/2568', 25, 401)
+        .text('วันที่ประกาศใช้ 30/3/2569', 25, 401)
         .text('Page 1/2', 290, 401)
-        .text('FM-RE-12/3', 550, 401)
+        .text('FM-RE-12/4', 550, 401)
 
     return doc;
 
@@ -820,17 +937,21 @@ const generatePEForm = async (hn, res, apiData = null) => {
 };
 
 
-const generatePEFormBuffer = async (hn, apiData = null) => {
+const generatePEFormBuffer = async (hn, registeredViaCard = false, patientCNGroupId = null, apiData = null) => {
     return new Promise(async (resolve, reject) => {
         try {
+            // ถ้ามี apiData ให้ใช้ apiData (รูปแบบ on-premise)
+            // ถ้าไม่มี apiData ให้ return null (Print Agent ต้องมี apiData)
+            if (!apiData) {
+                throw new Error('ไม่พบข้อมูล apiData สำหรับสร้าง PE Form');
+            }
+
             // ดึงข้อมูล
             const data = await fetchPEFormData(hn, apiData);
 
-            const hasEmployeePECheckup = data.employeeWithCheckups.checkups.some(checkup =>
-                checkup.checkupItem.stations.some(station =>
-                    station.station.specialType === 'pe_form'
-                )
-            );
+            // ตรวจสอบว่ามี PE Form checkup หรือไม่
+            // ถ้ามี peStation แสดงว่าต้องสร้าง PE Form
+            const hasEmployeePECheckup = !!data.peStation;
 
             // ถ้าไม่มี ไม่ต้องสร้าง PDF ให้ return null
             if (!hasEmployeePECheckup) {
@@ -853,9 +974,36 @@ const generatePEFormBuffer = async (hn, apiData = null) => {
 };
 
 
+const generateBlankPEFormBuffer = () => {
+    return new Promise(async (resolve, reject) => {
+        try {
+            const blankData = {
+                patient: { hn: '', age: '', gender: '', birth_date: null, cnGroupMemberships: [] },
+                peStation: {},
+                peFormStationId: null,
+                oldHealthRecord: null,
+                newHealthRecord: null,
+                registeredViaCard: false,
+                peNote: '',
+                patientCN: '',
+                age: ''
+            };
+            const doc = await createPEFormPDF(blankData, true);
+            const buffers = [];
+            doc.on('data', buffers.push.bind(buffers));
+            doc.on('end', () => resolve(Buffer.concat(buffers)));
+            doc.on('error', reject);
+            doc.end();
+        } catch (error) {
+            reject(error);
+        }
+    });
+};
+
 export {
     fetchPEFormData,
     generatePEForm,
-    generatePEFormBuffer
+    generatePEFormBuffer,
+    generateBlankPEFormBuffer
 };
 

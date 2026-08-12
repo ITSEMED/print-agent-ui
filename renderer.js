@@ -497,6 +497,28 @@ if (listPrintersBtn) {
   console.warn("[Renderer] listPrintersBtn DOM element not found.");
 }
 
+const printBlankPeBtn = document.getElementById("print-blank-pe-btn");
+if (printBlankPeBtn) {
+  printBlankPeBtn.addEventListener("click", async () => {
+    printBlankPeBtn.disabled = true;
+    addLog({ level: "info", message: "Blank PE Form: กำลังสร้าง PDF..." });
+    try {
+      const result = await window.electronAPI.saveBlankPE();
+      if (result?.success) {
+        addLog({ level: "success", message: "Blank PE Form: บันทึก PDF เรียบร้อย" });
+      } else {
+        addLog({ level: "info", message: "Blank PE Form: ยกเลิก" });
+      }
+    } catch (error) {
+      addLog({ level: "error", message: `Blank PE Form: Error - ${error.message}` });
+    } finally {
+      printBlankPeBtn.disabled = false;
+    }
+  });
+} else {
+  console.warn("[Renderer] printBlankPeBtn DOM element not found.");
+}
+
 if (openTempDirBtn) {
   openTempDirBtn.addEventListener("click", () => {
     addLog({ level: "info", message: "Temp Folder: Button clicked." });
@@ -522,6 +544,66 @@ if (openTempDirBtn) {
   });
 } else {
   console.warn("[Renderer] openTempDirBtn DOM element not found.");
+}
+
+// --- App Version ---
+if (window.electronAPI?.getAppVersion) {
+  window.electronAPI.getAppVersion().then((version) => {
+    const el = document.getElementById("app-version");
+    if (el) el.textContent = `v${version}`;
+  });
+}
+
+// --- Check Update Button ---
+const checkUpdateBtn = document.getElementById("check-update-btn");
+if (checkUpdateBtn) {
+  checkUpdateBtn.addEventListener("click", () => {
+    window.electronAPI.checkForUpdates();
+    addLog({ level: "info", message: "Auto-update: กำลังตรวจสอบอัปเดต..." });
+  });
+}
+
+// --- Auto Updater Status ---
+const updateStatusBar = document.getElementById("update-status-bar");
+if (window.electronAPI?.onUpdateStatus) {
+  window.electronAPI.onUpdateStatus(({ status, version, percent }) => {
+    if (!updateStatusBar) return;
+    updateStatusBar.innerHTML = "";
+    updateStatusBar.style.display = "none";
+
+    if (status === "checking") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span>กำลังตรวจสอบอัปเดต...</span>`;
+    } else if (status === "available") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span>พบเวอร์ชันใหม่ ${version}</span>
+        <button id="update-download-btn" style="margin-left:8px;padding:2px 10px;font-size:0.85em;cursor:pointer;background:#f39c12;color:#fff;border:none;border-radius:3px;">Download</button>`;
+      document.getElementById("update-download-btn")?.addEventListener("click", (e) => {
+        e.target.disabled = true;
+        e.target.textContent = "กำลังเริ่ม...";
+        updateStatusBar.querySelector("span").textContent = "เริ่มดาวน์โหลด กรุณารอสักครู่...";
+        window.electronAPI.downloadUpdate();
+      });
+    } else if (status === "progress") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span>กำลังดาวน์โหลด... ${percent}%</span>`;
+    } else if (status === "downloaded") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span>เวอร์ชัน ${version} พร้อมติดตั้ง</span>
+        <button id="update-install-btn" style="margin-left:8px;padding:2px 10px;font-size:0.85em;cursor:pointer;background:#27ae60;color:#fff;border:none;border-radius:3px;">ติดตั้งเดี๋ยวนี้</button>`;
+      document.getElementById("update-install-btn")?.addEventListener("click", () => {
+        window.electronAPI.installUpdate();
+      });
+    } else if (status === "up-to-date") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span style="color:#27ae60;">เวอร์ชันล่าสุดแล้ว</span>`;
+      setTimeout(() => { updateStatusBar.style.display = "none"; updateStatusBar.innerHTML = ""; }, 3000);
+    } else if (status === "error") {
+      updateStatusBar.style.display = "flex";
+      updateStatusBar.innerHTML = `<span style="color:#e74c3c;">ตรวจสอบอัปเดตไม่สำเร็จ</span>`;
+      setTimeout(() => { updateStatusBar.style.display = "none"; updateStatusBar.innerHTML = ""; }, 3000);
+    }
+  });
 }
 
 // --- Initial Load ---

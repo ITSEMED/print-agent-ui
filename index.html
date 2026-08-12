@@ -118,6 +118,22 @@
         background-color: #cccccc;
         cursor: not-allowed;
       }
+      .controls button.btn-purple {
+        background-color: #6f42c1;
+      }
+      .controls button.btn-purple:hover {
+        background-color: #5a32a3;
+      }
+      #update-status-bar {
+        display: none;
+        color: #f39c12;
+        font-weight: 600;
+      }
+      #app-version {
+        font-size: 0.6em;
+        color: #7f8c8d;
+        font-weight: 400;
+      }
 
       .form-group {
         margin-bottom: 15px;
@@ -262,7 +278,7 @@
   </head>
   <body>
     <header>
-      <h1>Print Agent Controls & Status</h1>
+      <h1>Print Agent Controls & Status <span id="app-version"></span></h1>
     </header>
 
     <div class="status-bar">
@@ -271,6 +287,7 @@
         <strong id="agent-status" class="initializing">Initializing...</strong>
       </p>
       <p>Listening on: <strong id="agent-url">N/A</strong></p>
+      <p id="update-status-bar"></p>
     </div>
 
     <div class="container">
@@ -295,6 +312,17 @@
         >
           <span class="material-icons-outlined">folder_open</span> Open Temp
           Folder
+        </button>
+        <button
+          type="button"
+          id="print-blank-pe-btn"
+          title="พิมพ์ Blank PE Form (ไม่มีข้อมูลคนไข้)"
+          class="btn-purple"
+        >
+          <span class="material-icons-outlined">description</span> Blank PE Form
+        </button>
+        <button type="button" id="check-update-btn" title="ตรวจสอบอัปเดต">
+          <span class="material-icons-outlined">system_update</span> Check Update
         </button>
       </div>
 

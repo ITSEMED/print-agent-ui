@@ -7,6 +7,7 @@ const express = require("express");
 const { print } = require("pdf-to-printer");
 const axios = require("axios");
 const cors = require("cors");
+const { autoUpdater } = require("electron-updater");
 
 const agentApp = express();
 agentApp.use(express.json({ limit: "50mb" }));
@@ -465,7 +466,7 @@ function startPrintAgentServer() {
             apiData.newHealthRecord.DateReg = new Date(apiData.newHealthRecord.DateReg);
           }
           
-          pdfBuffer = await generatePEFormBuffer(hn, apiData || null);
+          pdfBuffer = await generatePEFormBuffer(hn, false, null, apiData || null);
           if (!pdfBuffer) {
             return res.status(400).json({ message: "PE buffer is empty" });
           }
@@ -556,6 +557,42 @@ function startPrintAgentServer() {
       } catch (error) {
         logToRenderer("error", `Print-data error: ${error.message}`);
         console.error("Print-data error details:\n", error);
+        res.status(500).send(error.message);
+      }
+    });
+
+    agentApp.post("/print-blank-pe", async (req, res) => {
+      try {
+        logToRenderer("info", "Received blank PE form print request");
+        const { generateBlankPEFormBuffer } = await import(
+          `file://${path.join(__dirname, "./pdf/peform.service.js").replace(/\\/g, '/')}`
+        );
+        const pdfBuffer = await generateBlankPEFormBuffer();
+        const timestamp = new Date().getTime();
+        const fileName = `blank-pe-${timestamp}.pdf`;
+        const tempDir = path.join(app.getPath("temp"), "print-agent-jobs");
+        if (!fs.existsSync(tempDir)) {
+          fs.mkdirSync(tempDir, { recursive: true });
+        }
+        const tempFilePath = path.join(tempDir, fileName);
+        await fs.promises.writeFile(tempFilePath, pdfBuffer);
+        logToRenderer("info", `Blank PE PDF saved to: ${tempFilePath}`);
+        const printOptions = {
+          printer: sessionSelectedPrinters["reportDoc"] || "",
+          silent: true,
+        };
+        logToRenderer("info", `Printing blank PE with options: ${JSON.stringify(printOptions)}`);
+        await print(tempFilePath, printOptions);
+        try {
+          await fs.promises.unlink(tempFilePath);
+          logToRenderer("info", `Deleted temp file: ${fileName}`);
+        } catch (deleteError) {
+          logToRenderer("warn", `Failed to delete temp file: ${fileName} - ${deleteError.message}`);
+        }
+        res.send("Blank PE form print job sent successfully");
+      } catch (error) {
+        logToRenderer("error", `Blank PE print error: ${error.message}`);
+        console.error("Blank PE print error details:\n", error);
         res.status(500).send(error.message);
       }
     });
@@ -780,6 +817,89 @@ app.on("window-all-closed", () => {
   }
 });
 
+// --- Auto Updater ---
+const GITHUB_UPDATE_TOKEN = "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";
+
+function setupAutoUpdater() {
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.setFeedURL({
+    provider: "github",
+    owner: "ITSEMED",
+    repo: "print-agent-ui",
+    private: true,
+    token: GITHUB_UPDATE_TOKEN,
+  });
+
+  autoUpdater.on("checking-for-update", () => {
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "checking" });
+  });
+
+  autoUpdater.on("update-available", (info) => {
+    logToRenderer("info", `Auto-update: พบเวอร์ชันใหม่ ${info.version}`);
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "available", version: info.version });
+  });
+
+  autoUpdater.on("update-not-available", () => {
+    logToRenderer("info", "Auto-update: เวอร์ชันล่าสุดแล้ว");
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "up-to-date" });
+  });
+
+  autoUpdater.on("download-progress", (progress) => {
+    const percent = Math.round(progress.percent);
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "progress", percent });
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    logToRenderer("success", `Auto-update: ดาวน์โหลดเวอร์ชัน ${info.version} เสร็จแล้ว พร้อมติดตั้ง`);
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "downloaded", version: info.version });
+  });
+
+  autoUpdater.on("error", (err) => {
+    logToRenderer("warn", `Auto-update: ตรวจสอบอัปเดตไม่สำเร็จ (${err.message})`);
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "error" });
+  });
+}
+
+// IPC: user กด Download
+ipcMain.on("update-download", () => {
+  autoUpdater.downloadUpdate().catch(() => {});
+});
+
+// IPC: user กด Install
+ipcMain.on("update-install", () => {
+  autoUpdater.quitAndInstall();
+});
+
+ipcMain.handle("get-app-version", () => app.getVersion());
+
+ipcMain.handle("save-blank-pe", async () => {
+  const { generateBlankPEFormBuffer } = await import(
+    `file://${path.join(__dirname, "./pdf/peform.service.js").replace(/\\/g, "/")}`
+  );
+  const pdfBuffer = await generateBlankPEFormBuffer();
+  const { dialog } = require("electron");
+  const { filePath } = await dialog.showSaveDialog(mainWindow, {
+    title: "บันทึก Blank PE Form",
+    defaultPath: "Blank-PE-Form.pdf",
+    filters: [{ name: "PDF", extensions: ["pdf"] }],
+  });
+  if (!filePath) return { success: false };
+  await fs.promises.writeFile(filePath, pdfBuffer);
+  shell.openPath(filePath);
+  return { success: true };
+});
+
+ipcMain.on("check-for-updates", () => {
+  if (!app.isPackaged) {
+    if (mainWindow) mainWindow.webContents.send("update-status", { status: "error" });
+    logToRenderer("warn", "Auto-update: ใช้ได้เฉพาะ production build เท่านั้น");
+    return;
+  }
+  autoUpdater.checkForUpdates().catch(() => {});
+});
+
 app.whenReady().then(async () => {
   console.log("[Main Process] App is ready.");
 
@@ -787,6 +907,14 @@ app.whenReady().then(async () => {
   // 'did-finish-load' event of this window to ensure UI is ready for logs.
   createWindow();
   createTray();
+  setupAutoUpdater();
+
+  // ตรวจสอบอัปเดตหลัง window โหลดเสร็จ 3 วินาที (production เท่านั้น)
+  if (app.isPackaged) {
+    setTimeout(() => {
+      autoUpdater.checkForUpdates().catch(() => {});
+    }, 3000);
+  }
 
   app.on("activate", () => {
     console.log("[Main Process] App activated.");

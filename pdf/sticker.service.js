@@ -504,10 +504,10 @@ const drawQRSticker = async (doc, x, y, employee) => {
         .fontSize(8)
         .text(`ลงทะเบียนดูผลตรวจสุขภาพ`, x + 25, y + 50)
 
-    // แสดง HN และ Passcode
+    // แสดง CN และ Passcode (ฟังก์ชันนี้ใช้เฉพาะเคสที่มี CN เท่านั้น ไม่มีเคส HN ล้วนๆ)
     doc.font(fontPaths.thSarabunNewBold)
         .fontSize(10)
-        .text(`HN: ${employee.hn}`, x + STICKER.width - 105, y + 57)
+        .text(`CN: ${employee.hn}`, x + STICKER.width - 105, y + 57)
         .text(`Passcode: ${employee.passcode || '-'}`, x + STICKER.width - 105, y + 65)
 
     // สร้างข้อมูลสำหรับ QR Code

@@ -15,7 +15,8 @@ const fontPaths = {
 
 const imagePaths = {
     semedLogo: path.join(__dirname, '../assets/images/logo.png'),
-    SGSISO: path.join(__dirname, '../assets/images/SGSISO.jpg')
+    SGSISO: path.join(__dirname, '../assets/images/SGSISO.jpg'),
+    qrPolicy: path.join(__dirname, '../assets/images/qr-policy.png')
 };
 
 export const validateAssets = () => {
