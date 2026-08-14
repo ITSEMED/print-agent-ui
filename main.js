@@ -480,6 +480,7 @@ function startPrintAgentServer() {
             includeQRCode = true,
             stationData = null,
             apiData = null,
+            includeNoteSticker = true,
           } = payload || {};
 
           if (!Array.isArray(employeeIds) || employeeIds.length === 0) {
@@ -493,7 +494,8 @@ function startPrintAgentServer() {
             checkupItemIds,
             includeQRCode,
             stationData,
-            apiData
+            apiData,
+            includeNoteSticker
           );
         } else {
           return res.status(400).json({ message: `Unsupported jobType: ${jobType}` });

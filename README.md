@@ -1,7 +1,10 @@
 Print Agent
 ใช้สำหรับช่วยปริ้นเอกสาร,สติกเกอร์ อัตโนมัติ สำหรับเว็บลงทะเบียนงาน Checkup (https://semedcheckup.azurewebsites.net/)
 
-v.2.1.0 (ล่าสุด)
+V.2.1.1 (ล่าสุด)
+- เพิ่มการปริ้น note sticker 
+
+v.2.1.0 
 - อัพเดท token 
 
 v.2.0.9 

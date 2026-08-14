@@ -114,6 +114,78 @@ function splitByLength(text, len, maxLines = 2) {
     return lines;
 }
 
+// ตัดข้อความเป็นบรรทัดโดยวัดความกว้างจริง (แทน PDFKit auto-wrap เพื่อกัน ... ซ้ำเวลามีคำยาวติดกันหลายคำ)
+const wrapTextToLines = (doc, text, maxWidth, maxLines) => {
+    const rawWords = (text || '').split(' ')
+    const lines = []
+    let currentLine = ''
+    let truncated = false
+
+    const pushLine = (line) => {
+        lines.push(line)
+        return lines.length >= maxLines
+    }
+
+    const breakLongWord = (word) => {
+        let chunk = ''
+        for (const ch of word) {
+            if (doc.widthOfString(chunk + ch) <= maxWidth) {
+                chunk += ch
+            } else {
+                if (pushLine(chunk)) return null
+                chunk = ch
+            }
+        }
+        return chunk
+    }
+
+    outer:
+    for (const word of rawWords) {
+        const candidate = currentLine ? `${currentLine} ${word}` : word
+        if (doc.widthOfString(candidate) <= maxWidth) {
+            currentLine = candidate
+            continue
+        }
+
+        if (currentLine) {
+            if (pushLine(currentLine)) { truncated = true; currentLine = ''; break outer }
+            currentLine = ''
+        }
+
+        if (doc.widthOfString(word) > maxWidth) {
+            const remainder = breakLongWord(word)
+            if (remainder === null) { truncated = true; currentLine = ''; break outer }
+            currentLine = remainder
+        } else {
+            currentLine = word
+        }
+    }
+
+    if (currentLine) {
+        if (lines.length >= maxLines) {
+            truncated = true
+        } else {
+            lines.push(currentLine)
+        }
+    }
+
+    if (lines.length > maxLines) {
+        lines.length = maxLines
+        truncated = true
+    }
+
+    if (truncated && lines.length > 0) {
+        const lastIdx = lines.length - 1
+        let last = lines[lastIdx]
+        while (last.length > 0 && doc.widthOfString(`${last}...`) > maxWidth) {
+            last = last.slice(0, -1)
+        }
+        lines[lastIdx] = `${last}...`
+    }
+
+    return lines
+}
+
 
 // ฟังก์ชันสำหรับสร้าง QR Code
 const generateQRCode = async (data) => {
@@ -237,7 +309,7 @@ const fetchStickerData = async (employeeIds, checkupItemIds, stationData, apiDat
 //  ฟังก์ชันสร้าง PDF อย่างเดียว
 const createStickersPDF = async (data, printOptions) => {
     const { employees, allCheckupItems, allStations, stationData } = data;
-    const { printMode, includeQRCode } = printOptions;
+    const { printMode, includeQRCode, includeNoteSticker = true } = printOptions;
 
     const doc = new PDFDocument({
         size: [PAPER.width, PAPER.height],
@@ -350,6 +422,15 @@ const createStickersPDF = async (data, printOptions) => {
             });
         }
 
+        // สติกเกอร์ Note พิเศษ (ถ้ากลุ่มเปิดใช้งานผ่าน hnGroup.enableNoteSticker และมีข้อความตั้งไว้) — 1 element = 1 ดวง
+        if (includeNoteSticker && employee.hnGroup?.enableNoteSticker && Array.isArray(employee.noteStickerTexts)) {
+            for (const text of employee.noteStickerTexts) {
+                if (text && text.trim()) {
+                    stickersToGenerate.push({ type: 'noteSticker', text: text.trim() });
+                }
+            }
+        }
+
 
         function getSortPriority(priority) {
             // priority = 0 หรือ null หรือ undefined ให้ถือว่าใหญ่สุด
@@ -359,6 +440,9 @@ const createStickersPDF = async (data, printOptions) => {
         stickersToGenerate.sort((a, b) => {
             if (a.type === 'qr') return 1;
             if (b.type === 'qr') return -1;
+            if (a.type === 'noteSticker' && b.type !== 'noteSticker') return 1;
+            if (b.type === 'noteSticker' && a.type !== 'noteSticker') return -1;
+            if (a.type === 'noteSticker' && b.type === 'noteSticker') return 0;
 
             const stationA = allStations.find(s => s.id === a.stationId);
             const stationB = allStations.find(s => s.id === b.stationId);
@@ -399,6 +483,8 @@ const createStickersPDF = async (data, printOptions) => {
                         sticker.specialType,
                         sticker.stationId
                     );
+                } else if (sticker.type === 'noteSticker') {
+                    await drawNoteSticker(doc, POSITIONS.sticker1.x, POSITIONS.sticker1.y, employee, sticker.text);
                 } else {
                     await drawStationSticker(
                         doc,
@@ -428,6 +514,8 @@ const createStickersPDF = async (data, printOptions) => {
                         sticker.specialType,
                         sticker.stationId
                     );
+                } else if (sticker.type === 'noteSticker') {
+                    await drawNoteSticker(doc, POSITIONS.sticker2.x, POSITIONS.sticker2.y, employee, sticker.text);
                 } else {
                     await drawStationSticker(
                         doc,
@@ -446,7 +534,7 @@ const createStickersPDF = async (data, printOptions) => {
 };
 
 //  ฟังก์ชันเดิม
-const generateCheckupStickers = async (employeeIds, checkupItemIds, includeQRCode, stationData, res, printMode = 'manual', apiData = null) => {
+const generateCheckupStickers = async (employeeIds, checkupItemIds, includeQRCode, stationData, res, printMode = 'manual', apiData = null, includeNoteSticker = true) => {
     try {
         await validateAssets();
 
@@ -456,7 +544,8 @@ const generateCheckupStickers = async (employeeIds, checkupItemIds, includeQRCod
         // สร้าง PDF
         const doc = await createStickersPDF(data, {
             printMode,
-            includeQRCode
+            includeQRCode,
+            includeNoteSticker
         });
 
         // ส่ง response
@@ -471,7 +560,7 @@ const generateCheckupStickers = async (employeeIds, checkupItemIds, includeQRCod
 };
 
 //  ฟังก์ชันสำหรับ Buffer (ใช้ในการลงทะเบียน)
-const generateCheckupStickersBuffer = async (employeeIds, checkupItemIds, includeQRCode = true, stationData = null, apiData = null) => {
+const generateCheckupStickersBuffer = async (employeeIds, checkupItemIds, includeQRCode = true, stationData = null, apiData = null, includeNoteSticker = true) => {
     return new Promise(async (resolve, reject) => {
         try {
             await validateAssets();
@@ -482,7 +571,8 @@ const generateCheckupStickersBuffer = async (employeeIds, checkupItemIds, includ
             // สร้าง PDF
             const doc = await createStickersPDF(data, {
                 printMode: 'auto',
-                includeQRCode
+                includeQRCode,
+                includeNoteSticker
             });
 
             const buffers = [];
@@ -665,6 +755,26 @@ const drawStationSticker = async (doc, x, y, employee, stationName, stationId) =
                 });
         });
     }
+}
+
+// drawNoteSticker — สติกเกอร์ Note พิเศษ (ข้อความอิสระ ไม่ใช่ข้อมูลตรวจ) แต่ละดวงมีข้อความของตัวเอง
+const drawNoteSticker = async (doc, x, y, employee, text) => {
+    const fullName = `${employee.prefix || ''} ${employee.firstName} ${employee.lastName}`.trim()
+    const currentDate = new Date()
+    const formattedDate = formatShortThaiDate(currentDate)
+    const formattedTime = formatShortTime(currentDate)
+
+    doc.font(fontPaths.thSarabunNewBold).fontSize(11).text(`${employee.hn}`, x + 5, y - 1)
+
+    doc.font(fontPaths.thSarabunNew).fontSize(9).text(fullName, x + 5, y + 9, { width: STICKER.width - 10, align: 'left' })
+
+    doc.font(fontPaths.thSarabunNew).fontSize(11)
+    const noteLines = wrapTextToLines(doc, text, STICKER.width - 10, 5)
+    noteLines.forEach((line, idx) => {
+        doc.text(line, x + 5, y + 18 + idx * 9.4, { lineBreak: false })
+    })
+
+    doc.font(fontPaths.thSarabunNew).fontSize(8).text(`${formattedDate}  ${formattedTime} น.`, x + 5, y + 67)
 }
 
 // drawSpecialSticker
