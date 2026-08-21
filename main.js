@@ -345,6 +345,13 @@ function startPrintAgentServer() {
 
   console.log("[Main Process] Attempting to start Agent server...");
   return new Promise((resolve, reject) => {
+    // Chrome Private Network Access: หน้าเว็บ public (https://...) ต้องได้ header นี้กลับไป
+    // ตอน preflight ถึงจะยอมยิง request เข้า 127.0.0.1 ได้ ไม่งั้นโดนบล็อกด้วย
+    // "Permission was denied to access the 'loopback' address space"
+    agentApp.use((req, res, next) => {
+      res.setHeader("Access-Control-Allow-Private-Network", "true");
+      next();
+    });
     agentApp.use(cors()); // Configure CORS appropriately for your environment
     agentApp.use(express.json({ limit: "50mb" }));
 
