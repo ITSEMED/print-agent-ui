@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือการใช้งาน Print Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--g:#1f7a4d;--g2:#e8f5ee;--ink:#1d2733;--mut:#5d6b7a;--line:#d8e0e8;--bg:#f4f7f9;--tip:#e8f5ee;--warn:#fff4dc;--note:#e7f0fb;--danger:#fde8e8;--top:56px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:110px}
+body{margin:0;font-family:"Sarabun","TH Sarabun New","Leelawadee UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.65}
+code,kbd,.mono{font-family:"JetBrains Mono",Consolas,monospace;font-size:.88em}
+code{background:#eef2f6;padding:1px 6px;border-radius:4px}
+kbd{background:#fff;border:1px solid #b8c4d0;border-bottom-width:2px;border-radius:4px;padding:0 6px}
+.topbar{position:sticky;top:0;z-index:50;height:var(--top);background:#14472d;color:#fff;display:flex;align-items:center;gap:14px;padding:0 18px}
+.topbar .brand{font-weight:700;font-size:19px;white-space:nowrap}
+.topbar .sp{flex:1}
+.topbar input{width:min(340px,38vw);padding:7px 12px;border-radius:20px;border:0;font:inherit;font-size:15px}
+.topbar button{font:inherit;font-size:15px;border:0;border-radius:6px;padding:6px 14px;cursor:pointer;background:#fff;color:#14472d;font-weight:600}
+.topbar button:hover{background:#d7efe2}
+#sc{font-size:13px;opacity:.85;min-width:54px}
+.qbar{position:sticky;top:var(--top);z-index:40;background:#fff;border-bottom:1px solid var(--line);display:flex;gap:6px;padding:6px 18px;flex-wrap:wrap}
+.qbar .cat{position:relative}
+.qbar .cat>button{font:inherit;font-size:15px;border:1px solid var(--line);background:#fff;border-radius:6px;padding:4px 12px;cursor:pointer}
+.qbar .cat>button:hover,.qbar .cat.open>button{background:var(--g2);border-color:var(--g)}
+.qmenu{display:none;position:absolute;left:0;top:100%;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.15);padding:10px 14px;min-width:300px;max-height:70vh;overflow:auto}
+.cat.open .qmenu{display:block}
+.qmenu a{display:block;color:var(--ink);text-decoration:none;padding:2px 0;font-size:15px}
+.qmenu a:hover{color:var(--g)}
+.qmenu a.ch{font-weight:700;margin-top:6px}
+.qmenu a.sub{padding-left:16px;color:var(--mut)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:24px;max-width:1600px;margin:0 auto;padding:20px}
+#toc{position:sticky;top:112px;align-self:start;max-height:calc(100vh - 130px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 8px;font-size:14.5px}
+#toc a{display:block;color:var(--ink);text-decoration:none;padding:2px 10px;border-left:3px solid transparent;line-height:1.4}
+#toc a.l2{font-weight:700;margin-top:8px}
+#toc a.l3{padding-left:22px;color:var(--mut)}
+#toc a.act{border-left-color:var(--g);background:var(--g2);color:#0e4429}
+main#manual{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 40px 40px;min-width:0}
+.cover{min-height:264mm;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:40px 30px;background:linear-gradient(160deg,#14472d,#1f7a4d);color:#fff;border-radius:10px;margin:20px -20px}
+.cover .org{font-size:20px;opacity:.9}
+.cover h1{font-size:54px;line-height:1.15;margin:12px 0}
+.cover .sub{font-size:22px;opacity:.95}
+.cover .meta{margin-top:50px;font-size:17px;line-height:1.9;border-top:1px solid rgba(255,255,255,.4);padding-top:16px}
+.chapter{padding-top:10px}
+.chapter h2{font-size:30px;color:#14472d;border-bottom:3px solid var(--g);padding-bottom:6px;margin:36px 0 14px;display:flex;align-items:center;gap:14px}
+.chapter h2 .num{background:var(--g);color:#fff;border-radius:8px;min-width:46px;height:46px;display:inline-flex;align-items:center;justify-content:center;font-size:26px;padding:0 8px}
+.chapter h3{font-size:22px;margin:30px 0 8px;color:#0e4429}
+.chapter h4{font-size:18px;margin:18px 0 4px}
+p{margin:8px 0}
+ol,ul{margin:8px 0;padding-left:28px}
+li{margin:3px 0}
+.perm{display:inline-block;font-family:"JetBrains Mono",Consolas,monospace;font-size:12.5px;font-weight:400;background:#eef2f6;color:#445;border:1px solid #cfd8e1;border-radius:4px;padding:0 7px;margin-left:8px;vertical-align:middle}
+.box{border-left:5px solid;border-radius:6px;padding:10px 14px;margin:14px 0;break-inside:avoid}
+.box b.t{display:block;margin-bottom:2px}
+.tip{background:var(--tip);border-color:#2e9e66}
+.warn{background:var(--warn);border-color:#e0a21a}
+.note{background:var(--note);border-color:#3b82c4}
+.danger{background:var(--danger);border-color:#d64545}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15.5px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#eaf3ee;color:#0e4429}
+tr{break-inside:avoid}
+.req{color:#d64545;font-weight:700}
+figure.fig{margin:18px 0;text-align:center;break-inside:avoid}
+figure.fig svg{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:#fff}
+figure.fig figcaption{font-size:15px;color:var(--mut);margin-top:6px;text-align:left}
+.ui{background:#eef2f6;border:1px solid #cfd8e1;border-radius:4px;padding:0 6px;font-weight:600;white-space:nowrap}
+mark{background:#ffe27a;padding:0 1px}
+mark.cur{background:#ff9f43}
+#totop{position:fixed;right:22px;bottom:22px;width:44px;height:44px;border-radius:50%;border:0;background:var(--g);color:#fff;font-size:22px;cursor:pointer;display:none;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+@media (max-width:1000px){
+  .layout{grid-template-columns:1fr;padding:10px}
+  #toc{position:static;max-height:220px}
+  main#manual{padding:6px 16px 30px}
+  .cover{margin:10px -6px}.cover h1{font-size:38px}
+  .topbar .brand{font-size:16px}.topbar input{width:34vw}
+}
+@page{size:A4;margin:16mm 14mm}
+@media print{
+  html,body{background:#fff;font-size:12pt}
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .no-print,.topbar,.qbar,#toc,#totop{display:none!important}
+  .layout{display:block;padding:0;max-width:none}
+  main#manual{border:0;padding:0;border-radius:0}
+  .cover{margin:0;border-radius:0;height:264mm;min-height:0;break-after:page}
+  .chapter{page-break-before:always}
+  .chapter h2{margin-top:0}
+  h2,h3,h4{break-after:avoid}
+  table,.box,figure.fig,ol>li{break-inside:avoid}
+  .tw{overflow:visible}
+  a{color:inherit;text-decoration:none}
+  mark{background:none}
+}
+</style>
+</head>
+<body>
+<header class="topbar no-print">
+  <span class="brand">Print Agent · คู่มือการใช้งาน</span>
+  <span class="sp"></span>
+  <input id="q" type="search" placeholder="ค้นหาในคู่มือ (กด / )" aria-label="ค้นหา">
+  <span id="sc"></span>
+  <button id="btn-pdf" type="button">Export PDF</button>
+  <button id="btn-doc" type="button">Export Word</button>
+</header>
+<nav class="qbar no-print" id="qbar" aria-label="เมนูลัด"></nav>
+
+<div class="layout">
+<aside id="toc" class="no-print" aria-label="สารบัญ"></aside>
+<main id="manual">
+
+<section class="cover" id="cover">
+  <div class="org">SEMed Living Care Hospital</div>
+  <h1>คู่มือการใช้งาน<br>Print Agent</h1>
+  <div class="sub">โปรแกรมช่วยพิมพ์สติกเกอร์และเอกสาร PE Form อัตโนมัติ<br>สำหรับเว็บลงทะเบียนงาน Checkup</div>
+  <div class="meta">
+    เวอร์ชันโปรแกรมที่อ้างอิง: 2.1.2<br>
+    ผู้อ่าน: เจ้าหน้าที่หน้างาน Checkup และผู้ดูแลระบบ (IT)<br>
+    จัดทำจากการอ่านซอร์สโค้ดของโปรแกรม (ยังไม่ได้ทดสอบกับเครื่องพิมพ์จริง)
+  </div>
+</section>
+
+<!-- ============ บทที่ 0 ============ -->
+<section class="chapter" id="ch0">
+<h2><span class="num">0</span>เริ่มต้นอ่านคู่มือ</h2>
+
+<h3 id="s0-1">0.1 Print Agent ทำอะไรได้</h3>
+<p>Print Agent เป็นโปรแกรมเล็กๆ ที่ติดตั้งบนเครื่องคอมพิวเตอร์ Windows ที่ต่อกับเครื่องพิมพ์ ทำหน้าที่เป็น "ตัวกลาง" ให้เว็บลงทะเบียนงาน Checkup (<code>https://semedcheckup.azurewebsites.net/</code>) สั่งพิมพ์งานออกเครื่องพิมพ์ของเครื่องนั้นได้โดยตรง โดยไม่ต้องมีหน้าต่างถามพิมพ์ขึ้นมาทุกครั้ง</p>
+<table>
+<tr><th style="width:26%">งานที่ทำได้</th><th>รายละเอียด</th></tr>
+<tr><td>พิมพ์สติกเกอร์ตรวจสุขภาพ</td><td>เว็บส่งรายชื่อพนักงานและรายการตรวจมา โปรแกรมสร้างสติกเกอร์ (ขนาด 80 × 30 มม. แนวนอน) แล้วสั่งพิมพ์เงียบๆ ไปยัง <span class="ui">Sticker Printer</span></td></tr>
+<tr><td>พิมพ์ PE Form</td><td>เว็บส่งข้อมูลผู้ป่วย (HN) มา โปรแกรมสร้างเอกสาร PE Form แล้วสั่งพิมพ์ไปยัง <span class="ui">Report Printer</span></td></tr>
+<tr><td>Blank PE Form</td><td>สร้าง PE Form เปล่า (ไม่มีข้อมูลคนไข้) เพื่อบันทึกเป็นไฟล์ PDF</td></tr>
+<tr><td>เลือกเครื่องพิมพ์</td><td>กำหนดเครื่องพิมพ์สำหรับสติกเกอร์และเอกสารแยกกัน (มีผลเฉพาะการเปิดโปรแกรมครั้งนั้น)</td></tr>
+<tr><td>อัปเดตตัวเอง</td><td>ตรวจและดาวน์โหลดเวอร์ชันใหม่จาก GitHub Releases</td></tr>
+</table>
+<div class="box note"><b class="t">หมายเหตุ</b>ผู้ใช้ไม่ต้องสั่งพิมพ์จากโปรแกรมนี้โดยตรง การพิมพ์สติกเกอร์และ PE Form เริ่มจากปุ่มพิมพ์ในหน้าเว็บ Checkup ส่วน Print Agent ต้อง "เปิดค้างไว้" เพื่อรอรับคำสั่ง</div>
+
+<h3 id="s0-2">0.2 สัญลักษณ์ที่ใช้ในคู่มือ</h3>
+<table>
+<tr><th style="width:26%">สัญลักษณ์</th><th>ความหมาย</th></tr>
+<tr><td><span class="ui">ข้อความแบบนี้</span></td><td>ชื่อปุ่ม/ช่อง/หัวข้อ ตามที่ปรากฏบนหน้าจอจริง (เป็นภาษาอังกฤษเพราะหน้าจอโปรแกรมเป็นภาษาอังกฤษ)</td></tr>
+<tr><td><code>ตัวอักษรโมโนสเปซ</code></td><td>ข้อความใน log, ที่อยู่เว็บ, ชื่อไฟล์, ค่าที่ต้องพิมพ์</td></tr>
+<tr><td><span class="perm">reportDoc</span></td><td>ป้ายต่อท้ายหัวข้อ บอกประเภทงานพิมพ์ (<code>jobType</code>) ที่เกี่ยวข้อง แทนรหัสสิทธิ์ เพราะโปรแกรมนี้ไม่มีระบบสิทธิ์</td></tr>
+<tr><td><span class="req">*</span></td><td>ข้อมูลที่ต้องมีเสมอ</td></tr>
+</table>
+<div class="box tip"><b class="t">เคล็ดลับ</b>กล่องสีเขียว = เคล็ดลับ ช่วยให้ทำงานเร็วขึ้น</div>
+<div class="box warn"><b class="t">ข้อควรระวัง</b>กล่องสีเหลือง = ข้อควรระวัง ทำผิดแล้วงานอาจพิมพ์ไม่ออกหรือพิมพ์ผิดเครื่อง</div>
+<div class="box note"><b class="t">หมายเหตุ</b>กล่องสีฟ้า = ข้อมูลเสริมที่ควรรู้</div>
+<div class="box danger"><b class="t">อันตราย / ย้อนกลับไม่ได้</b>กล่องสีแดง = การกระทำที่ย้อนกลับไม่ได้ หรือกระทบการทำงานของทั้งจุด</div>
+
+<h3 id="s0-3">0.3 ทำไมโปรแกรมนี้ไม่มีเมนูหรือสิทธิ์ที่ต่างกัน</h3>
+<p>Print Agent เป็นโปรแกรมหน้าจอเดียว ไม่มีการล็อกอิน ไม่มีบทบาทผู้ใช้ และไม่มีเมนูที่แต่ละคนเห็นไม่เหมือนกัน ทุกคนที่เปิดโปรแกรมบนเครื่องนั้นเห็นและกดปุ่มได้เหมือนกัน สิทธิ์ของผู้ใช้ในเว็บ Checkup (เช่น ใครกดพิมพ์ได้) เป็นเรื่องของเว็บ ไม่ได้ถูกกำหนดในโปรแกรมนี้</p>
+</section>
+
+<!-- ============ บทที่ 1 ============ -->
+<section class="chapter" id="ch1">
+<h2><span class="num">1</span>ภาพรวมและโครงสร้างหน้าจอ</h2>
+
+<h3 id="s1-1">1.1 การเปิดโปรแกรม</h3>
+<ol>
+<li>ดับเบิลคลิกไอคอน <b>PrintAgent</b> บนเครื่อง (ติดตั้งแบบ Installer หรือแบบ Portable)</li>
+<li>หน้าต่างขนาดประมาณ 900 × 750 พิกเซลจะเปิดขึ้น และไอคอนจะปรากฏที่ถาดระบบ (ข้างนาฬิกา)</li>
+<li>รอจนแถบสถานะเปลี่ยนจาก <span class="ui">Initializing...</span> เป็น <span class="ui">Running</span> และช่อง <span class="ui">Listening on</span> แสดง <code>http://127.0.0.1:9876</code></li>
+<li>ใน <span class="ui">Activity Logs</span> จะมีบรรทัด <code>Agent ready (Port 9876)</code></li>
+</ol>
+<div class="box warn"><b class="t">ข้อควรระวัง</b>ควรเปิดโปรแกรมเพียง 1 ตัวต่อเครื่อง โค้ดไม่ได้ล็อกให้เปิดซ้ำไม่ได้ ถ้าเปิดตัวที่สองจะขึ้น <span class="ui">Server Error</span> เพราะพอร์ต 9876 ถูกใช้อยู่แล้ว (ดู ภาคผนวก ข)</div>
+
+<h3 id="s1-2">1.2 โครงสร้างหน้าจอ</h3>
+<figure class="fig">
+<svg viewBox="0 0 900 560" width="900" height="560" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma, Arial, sans-serif">
+<rect x="0" y="0" width="900" height="560" fill="#f4f7f9"/>
+<rect x="0" y="0" width="900" height="56" fill="#ffffff" stroke="#e0e0e0"/>
+<text x="20" y="35" font-size="22" font-weight="bold" fill="#2c3e50">Print Agent Controls &amp; Status</text>
+<text x="352" y="35" font-size="13" fill="#7f8c8d">v2.1.2</text>
+<rect x="0" y="56" width="900" height="34" fill="#e9ecef" stroke="#d6dbe0"/>
+<text x="20" y="78" font-size="14" fill="#333">Status:</text><text x="68" y="78" font-size="14" font-weight="bold" fill="#28a745">Running</text>
+<text x="200" y="78" font-size="14" fill="#333">Listening on:</text><text x="285" y="78" font-size="14" font-weight="bold" fill="#333">http://127.0.0.1:9876</text>
+<text x="640" y="78" font-size="14" font-weight="bold" fill="#f39c12">พบเวอร์ชันใหม่ 2.1.3</text>
+<rect x="15" y="105" width="870" height="100" rx="4" fill="#fff" stroke="#e0e0e0"/>
+<text x="30" y="130" font-size="16" font-weight="bold" fill="#34495e">Agent Controls</text>
+<rect x="30" y="145" width="110" height="36" rx="4" fill="#007bff"/><text x="85" y="168" font-size="13" fill="#fff" text-anchor="middle">Test Health</text>
+<rect x="150" y="145" width="140" height="36" rx="4" fill="#007bff"/><text x="220" y="168" font-size="13" fill="#fff" text-anchor="middle">Refresh Printers</text>
+<rect x="300" y="145" width="150" height="36" rx="4" fill="#007bff"/><text x="375" y="168" font-size="13" fill="#fff" text-anchor="middle">Open Temp Folder</text>
+<rect x="460" y="145" width="140" height="36" rx="4" fill="#6f42c1"/><text x="530" y="168" font-size="13" fill="#fff" text-anchor="middle">Blank PE Form</text>
+<rect x="610" y="145" width="130" height="36" rx="4" fill="#007bff"/><text x="675" y="168" font-size="13" fill="#fff" text-anchor="middle">Check Update</text>
+<rect x="15" y="218" width="560" height="325" rx="4" fill="#fff" stroke="#e0e0e0"/>
+<text x="30" y="243" font-size="16" font-weight="bold" fill="#34495e">Activity Logs</text>
+<rect x="28" y="255" width="534" height="276" fill="#fdfdfd" stroke="#eee"/>
+<text x="38" y="278" font-size="12" font-family="Consolas, monospace" fill="#2980b9">[10:02:11] UI ready. Agent init...</text>
+<text x="38" y="300" font-size="12" font-family="Consolas, monospace" fill="#2980b9">[10:02:11] Agent ready (Port 9876)</text>
+<text x="38" y="322" font-size="12" font-family="Consolas, monospace" fill="#27ae60">[10:02:13] Printers: Found 3. Select above.</text>
+<text x="38" y="344" font-size="12" font-family="Consolas, monospace" fill="#2980b9">[10:05:40] Job: sticker (Src?)</text>
+<text x="38" y="366" font-size="12" font-family="Consolas, monospace" fill="#c0392b" font-weight="bold">[10:06:02] Print-data error: ...</text>
+<rect x="590" y="218" width="295" height="325" rx="4" fill="#fff" stroke="#e0e0e0"/>
+<text x="604" y="243" font-size="14" font-weight="bold" fill="#34495e">Printer Selection (Current Session)</text>
+<text x="604" y="268" font-size="12" font-weight="bold" fill="#495057">Sticker Printer:</text>
+<rect x="604" y="274" width="267" height="28" rx="3" fill="#fff" stroke="#ced4da"/><text x="612" y="293" font-size="12" fill="#333">🟢 TSC TTP-244 Pro</text>
+<text x="604" y="338" font-size="12" font-weight="bold" fill="#495057">Report Printer:</text>
+<rect x="604" y="344" width="267" height="28" rx="3" fill="#fff" stroke="#ced4da"/><text x="612" y="363" font-size="12" fill="#333">-- System Default --</text>
+<text x="604" y="398" font-size="14" font-weight="bold" fill="#34495e">Available System Printers</text>
+<rect x="604" y="408" width="267" height="26" rx="3" fill="#f8f9fa" stroke="#e9ecef"/><text x="612" y="425" font-size="11" font-weight="bold" fill="#333">HP LaserJet (Default)</text><rect x="800" y="414" width="64" height="15" rx="3" fill="#d4edda"/><text x="832" y="425" font-size="10" fill="#155724" text-anchor="middle">Online</text>
+<rect x="604" y="440" width="267" height="26" rx="3" fill="#f8f9fa" stroke="#e9ecef"/><text x="612" y="457" font-size="11" fill="#333">TSC TTP-244 Pro</text><rect x="800" y="446" width="64" height="15" rx="3" fill="#d4edda"/><text x="832" y="457" font-size="10" fill="#155724" text-anchor="middle">Online</text>
+<g fill="#e02424"><circle cx="880" cy="14" r="11"/><circle cx="878" cy="70" r="11"/><circle cx="425" cy="28" r="11"/><circle cx="855" cy="127" r="11"/><circle cx="548" cy="222" r="11"/><circle cx="872" cy="222" r="11"/><circle cx="850" cy="392" r="11"/><circle cx="560" cy="75" r="11"/></g>
+<g fill="#fff" font-size="13" font-weight="bold" text-anchor="middle"><text x="880" y="19">1</text><text x="878" y="75">2</text><text x="425" y="33">3</text><text x="855" y="132">4</text><text x="548" y="227">5</text><text x="872" y="227">6</text><text x="850" y="397">7</text><text x="560" y="80">8</text></g>
+</svg>
+<figcaption><b>ภาพที่ 1</b> โครงสร้างหน้าจอหลัก (ภาพจำลองจากโครงสร้างในโค้ด ข้อมูลเป็นข้อมูลสมมติ) — ① ส่วนหัว (ชื่อหน้าต่าง) ② แถบสถานะ <span class="ui">Status</span> / <span class="ui">Listening on</span> ③ เลขเวอร์ชัน ④ <span class="ui">Agent Controls</span> ⑤ <span class="ui">Activity Logs</span> ⑥ <span class="ui">Printer Selection</span> ⑦ <span class="ui">Available System Printers</span> ⑧ แถบแจ้งอัปเดต (ปรากฏเมื่อมีการตรวจ/พบเวอร์ชันใหม่)</figcaption>
+</figure>
+
+<h3 id="s1-3">1.3 แถบสถานะ</h3>
+<table>
+<tr><th style="width:24%">ส่วน</th><th>ความหมาย</th></tr>
+<tr><td><span class="ui">Status</span></td><td><b>Initializing...</b> (สีน้ำเงิน) กำลังเริ่ม · <b>Running</b> (สีเขียว) พร้อมรับงาน · <b>Server Error</b> (สีแดง) เปิดเซิร์ฟเวอร์ไม่สำเร็จ งานพิมพ์จากเว็บจะไม่ทำงาน</td></tr>
+<tr><td><span class="ui">Listening on</span></td><td>ที่อยู่ที่โปรแกรมรอรับงาน ปกติ <code>http://127.0.0.1:9876</code> ถ้าเป็น <code>N/A - Server Failed</code> แปลว่าเซิร์ฟเวอร์ไม่ทำงาน</td></tr>
+<tr><td>แถบอัปเดต (ขวา)</td><td>ซ่อนอยู่ตามปกติ แสดงสถานะการอัปเดตเมื่อมี (ดู บทที่ 5)</td></tr>
+</table>
+
+<h3 id="s1-4">1.4 ปุ่มใน Agent Controls</h3>
+<table>
+<tr><th style="width:22%">ปุ่ม</th><th>ทำอะไร</th><th style="width:26%">หมายเหตุ</th></tr>
+<tr><td><span class="ui">Test Health</span></td><td>ตรวจว่าเซิร์ฟเวอร์ในเครื่องตอบสนองหรือไม่ (เรียก <code>/health</code>) แล้วเขียนผลใน log</td><td>สำเร็จ: <code>Test Health: OK - …</code></td></tr>
+<tr><td><span class="ui">Refresh Printers</span></td><td>อ่านรายชื่อเครื่องพิมพ์ของ Windows ใหม่ แล้วอัปเดตทั้งรายการด้านล่างและตัวเลือกใน Dropdown</td><td>ทำเองอัตโนมัติตอนเปิดโปรแกรม</td></tr>
+<tr><td><span class="ui">Open Temp Folder</span></td><td>เปิดโฟลเดอร์งานพิมพ์ชั่วคราว <code>print-agent-jobs</code> ในโฟลเดอร์ Temp ของ Windows</td><td>กดไม่ได้ (สีเทา) จนกว่าโปรแกรมจะรู้ตำแหน่งโฟลเดอร์</td></tr>
+<tr><td><span class="ui">Blank PE Form</span> (สีม่วง)</td><td>สร้าง PE Form เปล่าแล้วให้เลือกที่บันทึกเป็น PDF (ดู บทที่ 4)</td><td></td></tr>
+<tr><td><span class="ui">Check Update</span></td><td>ตรวจหาเวอร์ชันใหม่ (ดู บทที่ 5)</td><td>ใช้ได้เฉพาะโปรแกรมที่ติดตั้งแล้ว (production)</td></tr>
+</table>
+
+<h3 id="s1-5">1.5 ปิดหน้าต่าง ไอคอนถาดระบบ และการปิดโปรแกรมจริง</h3>
+<figure class="fig">
+<svg viewBox="0 0 900 250" width="900" height="250" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma, Arial, sans-serif">
+<rect width="900" height="250" fill="#eef2f6"/>
+<rect x="0" y="200" width="900" height="50" fill="#2b3a4a"/>
+<rect x="690" y="206" width="200" height="38" rx="4" fill="#3a4b5e"/>
+<rect x="705" y="214" width="22" height="22" rx="4" fill="#1f7a4d"/><text x="716" y="231" font-size="14" fill="#fff" text-anchor="middle">P</text>
+<text x="780" y="231" font-size="14" fill="#fff">10:05</text>
+<rect x="640" y="70" width="190" height="96" rx="6" fill="#fff" stroke="#b8c4d0"/>
+<rect x="650" y="80" width="170" height="34" rx="4" fill="#e8f5ee"/><text x="662" y="102" font-size="15" fill="#1d2733">Show/Hide Agent</text>
+<line x1="650" y1="124" x2="820" y2="124" stroke="#d8e0e8"/>
+<rect x="650" y="130" width="170" height="30" rx="4" fill="#fff"/><text x="662" y="151" font-size="15" fill="#1d2733">Quit Agent</text>
+<line x1="716" y1="206" x2="716" y2="170" stroke="#e02424" stroke-width="2"/>
+<g fill="#e02424"><circle cx="716" cy="190" r="11"/><circle cx="622" cy="97" r="11"/><circle cx="622" cy="145" r="11"/></g>
+<g fill="#fff" font-size="13" font-weight="bold" text-anchor="middle"><text x="716" y="195">1</text><text x="622" y="102">2</text><text x="622" y="150">3</text></g>
+<text x="30" y="60" font-size="18" fill="#1d2733" font-weight="bold">ถาดระบบ (System Tray) ของ Windows</text>
+<text x="30" y="90" font-size="15" fill="#5d6b7a">ชี้เมาส์ที่ไอคอนจะเห็น "Print Agent Status"</text>
+</svg>
+<figcaption><b>ภาพที่ 2</b> ไอคอนและเมนูคลิกขวาที่ถาดระบบ (ภาพจำลอง) — ① ไอคอน Print Agent ② <span class="ui">Show/Hide Agent</span> ③ <span class="ui">Quit Agent</span></figcaption>
+</figure>
+<ul>
+<li><b>กดปุ่ม X ปิดหน้าต่าง</b> = ซ่อนหน้าต่างเท่านั้น โปรแกรมยังทำงานต่อที่ถาดระบบ และ log จะมีข้อความ <code>UI window hidden. Agent continues in tray.</code></li>
+<li><b>คลิกซ้ายที่ไอคอน</b> = เปิด/โฟกัสหน้าต่างกลับมา</li>
+<li><b>คลิกขวา → Show/Hide Agent</b> = สลับแสดง/ซ่อนหน้าต่าง</li>
+<li><b>คลิกขวา → Quit Agent</b> = ปิดโปรแกรมจริง และหยุดรับงานพิมพ์</li>
+</ul>
+<div class="box danger"><b class="t">อันตราย</b>หลังกด <span class="ui">Quit Agent</span> เว็บ Checkup จะสั่งพิมพ์ไม่ได้จนกว่าจะเปิดโปรแกรมใหม่ อย่าปิดระหว่างที่หน้างานยังเปิดให้บริการ</div>
+
+<h3 id="s1-6">1.6 รูปแบบการทำงานที่พบบ่อย</h3>
+<ul>
+<li><b>Activity Logs</b> เป็นศูนย์กลางการดูผล: ทุกคำสั่ง ทุกข้อผิดพลาดจะถูกเขียนเป็นบรรทัดพร้อมเวลา <code>[HH:MM:SS]</code> สีของบรรทัดบอกระดับ — น้ำเงิน = ข้อมูล, เขียว = สำเร็จ, ส้ม = เตือน, แดงตัวหนา = ผิดพลาด</li>
+<li>Log เก็บเฉพาะบนหน้าจอ ไม่ถูกบันทึกลงไฟล์ ปิดโปรแกรมแล้วหายหมด และไม่มีปุ่มล้าง log</li>
+<li>โปรแกรมไม่มีหน้าต่างยืนยันก่อนพิมพ์ — งานจากเว็บพิมพ์ทันที</li>
+</ul>
+</section>
+
+<!-- ============ บทที่ 2 ============ -->
+<section class="chapter" id="ch2">
+<h2><span class="num">2</span>การเลือกเครื่องพิมพ์</h2>
+
+<h3 id="s2-1">2.1 ดูรายการเครื่องพิมพ์ของเครื่องนี้ <span class="perm">sticker</span><span class="perm">reportDoc</span></h3>
+<p><b>วัตถุประสงค์:</b> ให้รู้ว่าเครื่องนี้เห็นเครื่องพิมพ์อะไรบ้าง และพร้อมใช้งานหรือไม่</p>
+<ol>
+<li>ดูที่กรอบขวา <span class="ui">Available System Printers</span> (โปรแกรมโหลดให้เองตอนเปิด)</li>
+<li>ถ้าไม่เห็นเครื่องที่ต้องการ (เพิ่งเสียบหรือเพิ่งติดตั้งไดรเวอร์) กด <span class="ui">Refresh Printers</span></li>
+<li>รอข้อความ <code>Printers: Found N. Select above.</code> ใน log</li>
+</ol>
+<p>เครื่องพิมพ์เริ่มต้นของ Windows จะเป็นตัวหนา มีแถบสีน้ำเงินด้านซ้าย และต่อท้ายด้วย <code>(Default)</code></p>
+
+<h3 id="s2-2">2.2 กำหนดเครื่องพิมพ์สำหรับสติกเกอร์และเอกสาร</h3>
+<figure class="fig">
+<svg viewBox="0 0 900 330" width="900" height="330" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma, Arial, sans-serif">
+<rect width="900" height="330" fill="#fff"/>
+<text x="30" y="36" font-size="18" font-weight="bold" fill="#34495e">Printer Selection (Current Session)</text>
+<text x="30" y="72" font-size="15" font-weight="bold" fill="#495057">Sticker Printer:</text>
+<rect x="30" y="80" width="420" height="34" rx="4" fill="#fff" stroke="#ced4da"/><text x="42" y="103" font-size="15" fill="#333">🟢 TSC TTP-244 Pro</text>
+<text x="30" y="136" font-size="13" fill="#007bff">Selected: 🟢 TSC TTP-244 Pro (Online)</text>
+<text x="30" y="172" font-size="15" font-weight="bold" fill="#495057">Report Printer:</text>
+<rect x="30" y="180" width="420" height="34" rx="4" fill="#fff" stroke="#ced4da"/><text x="42" y="203" font-size="15" fill="#333">-- System Default --</text>
+<text x="30" y="236" font-size="13" fill="#007bff">Using System Default</text>
+<text x="30" y="272" font-size="13" fill="#6c757d">Selections are for the current session only.</text>
+<rect x="500" y="80" width="370" height="120" rx="4" fill="#fff" stroke="#b8c4d0"/>
+<text x="512" y="106" font-size="14" fill="#333">-- System Default --</text>
+<rect x="502" y="116" width="366" height="26" fill="#e8f5ee"/><text x="512" y="134" font-size="14" fill="#333">🟢 TSC TTP-244 Pro</text>
+<text x="512" y="160" font-size="14" fill="#333">🟢 HP LaserJet</text>
+<text x="512" y="186" font-size="14" fill="#333">⚪ Microsoft Print to PDF</text>
+<line x1="450" y1="97" x2="500" y2="97" stroke="#e02424" stroke-width="2"/>
+<g fill="#e02424"><circle cx="12" cy="97" r="11"/><circle cx="12" cy="130" r="11"/><circle cx="478" cy="97" r="11"/></g>
+<g fill="#fff" font-size="13" font-weight="bold" text-anchor="middle"><text x="12" y="102">1</text><text x="12" y="135">2</text><text x="478" y="102">3</text></g>
+</svg>
+<figcaption><b>ภาพที่ 3</b> การเลือกเครื่องพิมพ์ (ภาพจำลอง) — ① Dropdown <span class="ui">Sticker Printer</span> ② ข้อความยืนยันสิ่งที่เลือก ③ รายการเมื่อกดเปิด Dropdown แต่ละชื่อมีสัญลักษณ์สถานะนำหน้า</figcaption>
+</figure>
+<ol>
+<li>กด Dropdown <span class="ui">Sticker Printer</span> แล้วเลือกเครื่องพิมพ์สติกเกอร์ (ตัวอย่างในโค้ดอ้างถึง TSC TTP-244 Pro)</li>
+<li>กด Dropdown <span class="ui">Report Printer</span> แล้วเลือกเครื่องพิมพ์ที่ใช้พิมพ์ PE Form (A4)</li>
+<li>ตรวจข้อความใต้ Dropdown ต้องขึ้น <code>Selected: … (Online)</code></li>
+<li>ดู log ต้องมี <code>Config: Sticker printer set to -> … (session)</code></li>
+</ol>
+<table>
+<tr><th style="width:24%">ช่อง</th><th>ใช้กับ</th><th style="width:30%">ถ้าไม่เลือก</th></tr>
+<tr><td><span class="ui">Sticker Printer</span></td><td>งาน <span class="perm">sticker</span> สติกเกอร์ 80 × 30 มม.</td><td rowspan="2">ใช้ <span class="ui">-- System Default --</span> คือเครื่องพิมพ์เริ่มต้นของ Windows</td></tr>
+<tr><td><span class="ui">Report Printer</span></td><td>งาน <span class="perm">reportDoc</span> PE Form และการพิมพ์ Blank PE ผ่านเว็บ</td></tr>
+</table>
+<div class="box warn"><b class="t">ข้อควรระวัง</b>ถ้าไม่เลือก Sticker Printer สติกเกอร์จะไปออกที่เครื่องพิมพ์เริ่มต้นของ Windows ซึ่งมักเป็นเครื่องพิมพ์ A4 และกระดาษอาจเสียหรือสติกเกอร์พิมพ์ผิดขนาด ควรเลือกเครื่องพิมพ์สติกเกอร์ให้ชัดเจนทุกครั้งที่เปิดโปรแกรม</div>
+<div class="box danger"><b class="t">การเลือกไม่ถูกจำไว้</b>ข้อความ <code>Selections are for the current session only.</code> หมายถึงการเลือกจะหายเมื่อปิดโปรแกรมจริง (Quit Agent) หรือเปิดเครื่องใหม่ ต้องเลือกใหม่ทุกครั้ง การซ่อนหน้าต่างไว้ที่ถาดไม่ทำให้การเลือกหาย</div>
+
+<h3 id="s2-3">2.3 สัญลักษณ์สถานะเครื่องพิมพ์</h3>
+<table>
+<tr><th style="width:18%">สัญลักษณ์</th><th style="width:22%">ป้ายสถานะ</th><th>ความหมาย (ตามโค้ดบน Windows)</th></tr>
+<tr><td>🟢</td><td>Online</td><td>เครื่องว่างพร้อมพิมพ์ (Idle)</td></tr>
+<tr><td>🟢</td><td>Busy</td><td>กำลังพิมพ์หรืออุ่นเครื่อง</td></tr>
+<tr><td>⚪</td><td>Offline</td><td>เครื่องออฟไลน์ (ปิดอยู่ สายหลุด)</td></tr>
+<tr><td>⚪</td><td>Issue/Unknown</td><td>สถานะ "อื่นๆ / ไม่ทราบ / หยุดพิมพ์" ถือว่ายังไม่พร้อม</td></tr>
+<tr><td>❓</td><td>Unknown …</td><td>อ่านสถานะไม่ได้</td></tr>
+</table>
+<div class="box note"><b class="t">หมายเหตุ</b>ชี้เมาส์ที่ชื่อในรายการหรือตัวเลือกจะเห็นรหัสสถานะดิบ (Raw PS Status) เป็นข้อมูลสำหรับ IT โปรแกรมไม่ห้ามเลือกเครื่องที่ Offline แต่งานจะพิมพ์ไม่ออกหรือค้างในคิวของ Windows</div>
+
+<h3 id="s2-4">2.4 กฎและข้อควรระวัง</h3>
+<ul>
+<li>หลังกด <span class="ui">Refresh Printers</span> ถ้าเครื่องที่เลือกไว้ไม่อยู่ในรายการแล้ว (ถอดออก/ลบ) ตัวเลือกจะถูกรีเซ็ตกลับเป็น <span class="ui">-- System Default --</span> โดยอัตโนมัติ</li>
+<li>ข้อความ error ที่พบ: <code>No system printers found.</code> (ไม่พบเครื่องพิมพ์), <code>Error fetching printers.</code>, <code>Printers Error: …</code> → ตรวจว่า Windows มีเครื่องพิมพ์ติดตั้งอยู่ และมี PowerShell ใช้งานได้</li>
+<li>ถ้า PowerShell อ่านไม่ได้ โปรแกรมจะใช้วิธีสำรอง (Electron) และขึ้นเตือนใน log สถานะที่แสดงจะเป็นรหัสตัวเลข เช่น <code>Online (Status 0)</code></li>
+</ul>
+</section>
+
+<!-- ============ บทที่ 3 ============ -->
+<section class="chapter" id="ch3">
+<h2><span class="num">3</span>การพิมพ์สติกเกอร์และ PE Form จากเว็บ Checkup</h2>
+
+<h3 id="s3-1">3.1 หลักการทำงาน</h3>
+<figure class="fig">
+<svg viewBox="0 0 900 230" width="900" height="230" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma, Arial, sans-serif">
+<rect width="900" height="230" fill="#fff"/>
+<rect x="20" y="60" width="200" height="110" rx="8" fill="#e7f0fb" stroke="#3b82c4"/>
+<text x="120" y="100" font-size="16" font-weight="bold" fill="#1d2733" text-anchor="middle">เว็บ Checkup</text>
+<text x="120" y="126" font-size="13" fill="#5d6b7a" text-anchor="middle">กดปุ่มพิมพ์ในเบราว์เซอร์</text>
+<rect x="340" y="60" width="220" height="110" rx="8" fill="#e8f5ee" stroke="#1f7a4d"/>
+<text x="450" y="94" font-size="16" font-weight="bold" fill="#1d2733" text-anchor="middle">Print Agent</text>
+<text x="450" y="118" font-size="13" fill="#5d6b7a" text-anchor="middle">รับข้อมูล → สร้าง PDF</text>
+<text x="450" y="138" font-size="13" fill="#5d6b7a" text-anchor="middle">→ สั่งพิมพ์ → ลบไฟล์ชั่วคราว</text>
+<rect x="680" y="30" width="200" height="70" rx="8" fill="#fff4dc" stroke="#e0a21a"/>
+<text x="780" y="62" font-size="15" font-weight="bold" fill="#1d2733" text-anchor="middle">Sticker Printer</text>
+<text x="780" y="84" font-size="12" fill="#5d6b7a" text-anchor="middle">สติกเกอร์ 80×30 มม.</text>
+<rect x="680" y="130" width="200" height="70" rx="8" fill="#fff4dc" stroke="#e0a21a"/>
+<text x="780" y="162" font-size="15" font-weight="bold" fill="#1d2733" text-anchor="middle">Report Printer</text>
+<text x="780" y="184" font-size="12" fill="#5d6b7a" text-anchor="middle">PE Form</text>
+<path d="M220 115 L340 115" stroke="#1d2733" stroke-width="2" fill="none"/><path d="M332 109 L342 115 L332 121" stroke="#1d2733" stroke-width="2" fill="none"/>
+<path d="M560 100 L680 65" stroke="#1d2733" stroke-width="2" fill="none"/><path d="M560 130 L680 165" stroke="#1d2733" stroke-width="2" fill="none"/>
+<text x="280" y="104" font-size="12" fill="#5d6b7a" text-anchor="middle">127.0.0.1:9876</text>
+<g fill="#e02424"><circle cx="280" cy="140" r="11"/><circle cx="450" cy="195" r="11"/><circle cx="620" cy="55" r="11"/></g>
+<g fill="#fff" font-size="13" font-weight="bold" text-anchor="middle"><text x="280" y="145">1</text><text x="450" y="200">2</text><text x="620" y="60">3</text></g>
+</svg>
+<figcaption><b>ภาพที่ 4</b> ลำดับการพิมพ์ (ภาพประกอบแนวคิด) — ① เว็บส่งคำสั่งมาที่เครื่องตัวเองผ่านพอร์ต 9876 ② Print Agent สร้างไฟล์ PDF และพิมพ์แบบเงียบ ③ ส่งไปเครื่องพิมพ์ที่เลือกไว้ตามประเภทงาน</figcaption>
+</figure>
+<p>เมื่อเจ้าหน้าที่กดพิมพ์บนเว็บ Checkup เว็บจะส่งคำสั่งไปยังโปรแกรมที่เปิดอยู่บนเครื่องเดียวกัน (ที่อยู่ <code>127.0.0.1</code> พอร์ต <code>9876</code>) ผู้ใช้ไม่ต้องทำอะไรกับหน้าต่าง Print Agent นอกจากดู log</p>
+<div class="box warn"><b class="t">ข้อควรระวัง</b>Print Agent ต้องเปิดอยู่บน <b>เครื่องเดียวกับเบราว์เซอร์ที่เปิดเว็บ</b> และเครื่องนั้นต้องต่อเครื่องพิมพ์ ถ้าเปิดเว็บบนเครื่องอื่นจะสั่งพิมพ์ไม่ได้</div>
+
+<h3 id="s3-2">3.2 ก่อนเริ่มงานพิมพ์ — เช็กลิสต์</h3>
+<ol>
+<li>Print Agent เปิดอยู่ และ <span class="ui">Status</span> เป็น <span class="ui">Running</span></li>
+<li>เลือก <span class="ui">Sticker Printer</span> และ <span class="ui">Report Printer</span> แล้ว (บทที่ 2) สถานะเป็น 🟢</li>
+<li>กด <span class="ui">Test Health</span> ได้ผล <code>Test Health: OK</code></li>
+<li>ใส่ม้วนสติกเกอร์และกระดาษ A4 ในเครื่องพิมพ์เรียบร้อย</li>
+</ol>
+
+<h3 id="s3-3">3.3 พิมพ์สติกเกอร์ <span class="perm">sticker</span></h3>
+<p><b>เมนู/สิทธิ์:</b> ปุ่มพิมพ์สติกเกอร์ในเว็บ Checkup (สิทธิ์ของเว็บ ไม่เกี่ยวกับโปรแกรมนี้)</p>
+<ol>
+<li>ในเว็บ Checkup เลือกพนักงานและรายการตรวจที่ต้องการ แล้วกดพิมพ์สติกเกอร์</li>
+<li>ดู Activity Logs จะเห็น <code>Job: sticker …</code>, <code>PDF saved to: …</code>, <code>Printing …</code> และ <code>Deleted temp file: …</code></li>
+<li>รับสติกเกอร์ที่เครื่องพิมพ์</li>
+</ol>
+<h4>ข้อมูลที่เว็บส่งมา (สำหรับผู้พัฒนา/IT)</h4>
+<table>
+<tr><th style="width:28%">ข้อมูล</th><th style="width:10%">บังคับ</th><th>คำอธิบาย</th></tr>
+<tr><td><code>employeeIds</code></td><td><span class="req">*</span></td><td>รายการรหัสพนักงาน (ต้องเป็นรายการและไม่ว่าง)</td></tr>
+<tr><td><code>checkupItemIds</code></td><td><span class="req">*</span></td><td>รายการรหัสรายการตรวจ (ต้องเป็นรายการและไม่ว่าง)</td></tr>
+<tr><td><code>includeQRCode</code></td><td></td><td>พิมพ์ QR Code หรือไม่ (ค่าเริ่มต้น: พิมพ์)</td></tr>
+<tr><td><code>includeNoteSticker</code></td><td></td><td>พิมพ์สติกเกอร์ Note ด้วยหรือไม่ (ค่าเริ่มต้น: พิมพ์; เพิ่มใน v2.1.1)</td></tr>
+<tr><td><code>stationData</code>, <code>apiData</code></td><td></td><td>ข้อมูลจุดตรวจ/ข้อมูลที่เว็บเตรียมไว้ให้ ถ้าไม่ส่ง โปรแกรมจะดึงเอง</td></tr>
+</table>
+<div class="box note"><b class="t">หมายเหตุ</b>ขนาดกระดาษสติกเกอร์ในโค้ดกำหนดเป็น 80 × 30 มม. แนวนอน ชื่อกระดาษ <code>ismedallion</code> ตั้งตามไดรเวอร์ TSC TTP-244 Pro ถ้าใช้เครื่องพิมพ์รุ่นอื่นอาจต้องตั้งขนาดกระดาษในไดรเวอร์ให้ตรง (ยังไม่ยืนยันกับเครื่องรุ่นอื่น)</div>
+
+<h3 id="s3-4">3.4 พิมพ์ PE Form <span class="perm">reportDoc</span></h3>
+<ol>
+<li>ในเว็บ Checkup เปิดข้อมูลผู้ป่วยแล้วกดพิมพ์ PE Form</li>
+<li>ดู log: <code>Job: reportDoc …</code> → <code>Printing …</code></li>
+<li>รับเอกสารที่ Report Printer</li>
+</ol>
+<table>
+<tr><th style="width:28%">ข้อมูล</th><th style="width:10%">บังคับ</th><th>คำอธิบาย</th></tr>
+<tr><td><code>hn</code></td><td><span class="req">*</span></td><td>เลขประจำตัวผู้ป่วย (แสดงบนเอกสารเป็น CN ตั้งแต่ v2.0.8)</td></tr>
+<tr><td><code>apiData</code></td><td></td><td>ข้อมูลผลตรวจที่เว็บส่งให้ (เช่น ประวัติสุขภาพเดิม/ใหม่) ถ้าไม่ส่งโปรแกรมจะแจ้งว่าไม่พบข้อมูล</td></tr>
+</table>
+<p>ถ้าไม่มีวันเกิด จะไม่คำนวณและไม่แสดงอายุ (v2.0.9)</p>
+
+<h3 id="s3-5">3.5 ข้อความ error ที่พบบ่อยและวิธีแก้</h3>
+<table>
+<tr><th style="width:34%">ข้อความ</th><th>สาเหตุ</th><th style="width:30%">วิธีแก้</th></tr>
+<tr><td><code>Missing jobType or payload</code></td><td>เว็บส่งคำสั่งไม่ครบ</td><td>แจ้งผู้ดูแลเว็บ/ผู้พัฒนา</td></tr>
+<tr><td><code>Missing hn in payload</code></td><td>ไม่มี HN</td><td>ตรวจว่าเปิดข้อมูลผู้ป่วยถูกคน</td></tr>
+<tr><td><code>Missing employeeIds</code> / <code>Missing checkupItemIds</code></td><td>ไม่ได้เลือกพนักงานหรือรายการตรวจ</td><td>เลือกให้ครบแล้วสั่งใหม่</td></tr>
+<tr><td><code>Unsupported jobType: …</code></td><td>ประเภทงานไม่รองรับ (รองรับเฉพาะ <code>reportDoc</code>, <code>sticker</code>)</td><td>แจ้งผู้พัฒนา</td></tr>
+<tr><td><code>PE buffer is empty</code></td><td>สร้างเอกสารไม่ได้</td><td>ลองใหม่ ถ้ายังเป็นแจ้ง IT</td></tr>
+<tr><td><code>ไม่พบข้อมูลผู้ป่วย HN: …</code>, <code>ไม่พบข้อมูลจาก API</code>, <code>ไม่พบจุดตรวจ PE Form</code></td><td>ไม่พบข้อมูลที่ต้องใช้สร้างเอกสาร PE Form</td><td>ตรวจ HN และข้อมูลในเว็บ</td></tr>
+<tr><td><code>ต้องระบุรายการพนักงาน</code>, <code>ต้องระบุรายการตรวจ</code>, <code>ไม่พบข้อมูลพนักงาน</code>, <code>ไม่พบข้อมูลรายการตรวจ</code>, <code>ไม่พบข้อมูลจุดตรวจ</code></td><td>ข้อมูลที่ใช้สร้างสติกเกอร์ไม่ครบ</td><td>ตรวจข้อมูลในเว็บแล้วสั่งใหม่</td></tr>
+<tr><td><code>Print-data error: …</code> / <code>Print error: …</code> (สีแดง)</td><td>สร้าง PDF หรือสั่งพิมพ์ไม่สำเร็จ (เช่น เครื่องพิมพ์ไม่พบ/ออฟไลน์)</td><td>ตรวจเครื่องพิมพ์ (บทที่ 2) และ ภาคผนวก ข</td></tr>
+</table>
+<div class="box tip"><b class="t">เคล็ดลับ</b>ข้อความ error แบบ <code>Missing …</code> และ <code>Unsupported …</code> เป็นข้อความภาษาอังกฤษที่โค้ดส่งกลับ ส่วนข้อความภาษาไทยมาจากชุดสร้างเอกสารโดยตรง</div>
+</section>
+
+<!-- ============ บทที่ 4 ============ -->
+<section class="chapter" id="ch4">
+<h2><span class="num">4</span>Blank PE Form (ฟอร์มเปล่า)</h2>
+
+<h3 id="s4-1">4.1 บันทึก Blank PE Form เป็น PDF <span class="perm">reportDoc</span></h3>
+<p><b>วัตถุประสงค์:</b> ได้ PE Form เปล่าที่ไม่มีข้อมูลคนไข้ ไว้เก็บหรือพิมพ์เอง (ตั้งแต่ v2.0.8 บันทึกเป็น PDF แทนการพิมพ์ทันที และซ่อนวันที่ตรวจสุขภาพ)</p>
+<ol>
+<li>กดปุ่มสีม่วง <span class="ui">Blank PE Form</span> (ปุ่มจะถูกปิดชั่วคราวขณะทำงาน)</li>
+<li>log ขึ้น <code>Blank PE Form: กำลังสร้าง PDF...</code></li>
+<li>หน้าต่าง <span class="ui">บันทึก Blank PE Form</span> เปิดขึ้น ชื่อไฟล์เริ่มต้น <code>Blank-PE-Form.pdf</code> เลือกโฟลเดอร์แล้วกด Save</li>
+<li>log ขึ้น <code>Blank PE Form: บันทึก PDF เรียบร้อย</code> และไฟล์จะถูกเปิดขึ้นให้ดูทันทีด้วยโปรแกรมอ่าน PDF ของเครื่อง</li>
+<li>พิมพ์จากโปรแกรมอ่าน PDF ตามปกติ</li>
+</ol>
+<div class="box note"><b class="t">หมายเหตุ</b>ถ้ากดยกเลิกในหน้าต่างบันทึก จะขึ้น <code>Blank PE Form: ยกเลิก</code> และไม่เกิดไฟล์ ถ้าล้มเหลวจะขึ้น <code>Blank PE Form: Error - …</code></div>
+<div class="box warn"><b class="t">ข้อควรระวัง</b>ปุ่มนี้ไม่ใช้ <span class="ui">Report Printer</span> เพราะเป็นการบันทึกไฟล์ ไม่ใช่การพิมพ์ ส่วนเว็บ Checkup ยังเรียกพิมพ์ Blank PE ตรงไปยัง Report Printer ได้ (ผ่าน <code>/print-blank-pe</code> ดู บทที่ 6)</div>
+</section>
+
+<!-- ============ บทที่ 5 ============ -->
+<section class="chapter" id="ch5">
+<h2><span class="num">5</span>การอัปเดตโปรแกรม</h2>
+
+<h3 id="s5-1">5.1 การตรวจและติดตั้งเวอร์ชันใหม่</h3>
+<p>โปรแกรมที่ติดตั้งแล้วจะตรวจหาเวอร์ชันใหม่ให้เองประมาณ 3 วินาทีหลังเปิด และกด <span class="ui">Check Update</span> เพื่อตรวจเองได้ ผลจะแสดงที่แถบสถานะด้านขวา</p>
+<figure class="fig">
+<svg viewBox="0 0 900 270" width="900" height="270" xmlns="http://www.w3.org/2000/svg" font-family="Tahoma, Arial, sans-serif">
+<rect width="900" height="270" fill="#fff"/>
+<g font-size="15">
+<rect x="20" y="14" width="860" height="40" fill="#e9ecef"/><text x="60" y="40" fill="#f39c12" font-weight="bold">กำลังตรวจสอบอัปเดต...</text>
+<rect x="20" y="64" width="860" height="40" fill="#e9ecef"/><text x="60" y="90" fill="#f39c12" font-weight="bold">พบเวอร์ชันใหม่ 2.1.3</text><rect x="260" y="72" width="84" height="26" rx="3" fill="#f39c12"/><text x="302" y="90" fill="#fff" text-anchor="middle" font-size="14">Download</text>
+<rect x="20" y="114" width="860" height="40" fill="#e9ecef"/><text x="60" y="140" fill="#f39c12" font-weight="bold">กำลังดาวน์โหลด... 45%</text>
+<rect x="20" y="164" width="860" height="40" fill="#e9ecef"/><text x="60" y="190" fill="#f39c12" font-weight="bold">เวอร์ชัน 2.1.3 พร้อมติดตั้ง</text><rect x="300" y="172" width="110" height="26" rx="3" fill="#27ae60"/><text x="355" y="190" fill="#fff" text-anchor="middle" font-size="14">ติดตั้งเดี๋ยวนี้</text>
+<rect x="20" y="214" width="860" height="40" fill="#e9ecef"/><text x="60" y="240" fill="#27ae60" font-weight="bold">เวอร์ชันล่าสุดแล้ว</text><text x="330" y="240" fill="#e74c3c" font-weight="bold">ตรวจสอบอัปเดตไม่สำเร็จ</text>
+</g>
+<g fill="#e02424"><circle cx="880" cy="34" r="0"/><circle cx="36" cy="34" r="11"/><circle cx="36" cy="84" r="11"/><circle cx="36" cy="134" r="11"/><circle cx="36" cy="184" r="11"/><circle cx="36" cy="234" r="11"/></g>
+<g fill="#fff" font-size="13" font-weight="bold" text-anchor="middle"><text x="36" y="39">1</text><text x="36" y="89">2</text><text x="36" y="139">3</text><text x="36" y="189">4</text><text x="36" y="239">5</text></g>
+</svg>
+<figcaption><b>ภาพที่ 5</b> สถานะบนแถบอัปเดต (ภาพจำลอง ข้อความตามโค้ด) — ① กำลังตรวจ ② พบเวอร์ชันใหม่ ③ กำลังดาวน์โหลด ④ ดาวน์โหลดเสร็จ ⑤ เป็นเวอร์ชันล่าสุดแล้ว (ตัวอักษรสีเขียว) หรือ ตรวจสอบไม่สำเร็จ (ตัวอักษรสีแดง) ทั้งสองแบบหายเองใน 3 วินาที</figcaption>
+</figure>
+<ol>
+<li>รอข้อความ <span class="ui">พบเวอร์ชันใหม่ x.x.x</span> แล้วกด <span class="ui">Download</span> (ปุ่มจะเปลี่ยนเป็น "กำลังเริ่ม...")</li>
+<li>รอ <span class="ui">กำลังดาวน์โหลด... N%</span> จนเป็น <span class="ui">เวอร์ชัน x.x.x พร้อมติดตั้ง</span></li>
+<li>กด <span class="ui">ติดตั้งเดี๋ยวนี้</span> โปรแกรมจะปิดและติดตั้งใหม่ หรือจะรอให้ติดตั้งเองเมื่อปิดโปรแกรมก็ได้</li>
+</ol>
+<div class="box warn"><b class="t">ข้อควรระวัง</b>การติดตั้งจะทำให้โปรแกรมปิดชั่วคราว ควรทำช่วงที่ไม่มีงานพิมพ์ และอย่าลืมเลือกเครื่องพิมพ์ใหม่หลังเปิด (บทที่ 2)</div>
+<div class="box note"><b class="t">หมายเหตุ</b>ถ้าเปิดโปรแกรมแบบนักพัฒนา (ไม่ใช่ตัวติดตั้ง) การกด <span class="ui">Check Update</span> จะขึ้น <code>Auto-update: ใช้ได้เฉพาะ production build เท่านั้น</code> และถ้าอัปเดตไม่สำเร็จ log จะขึ้น <code>Auto-update: ตรวจสอบอัปเดตไม่สำเร็จ (…)</code> (เช่น ไม่มีอินเทอร์เน็ต)</div>
+</section>
+
+<!-- ============ บทที่ 6 ============ -->
+<section class="chapter" id="ch6">
+<h2><span class="num">6</span>สำหรับผู้ดูแลระบบ (IT)</h2>
+<div class="box note"><b class="t">หมายเหตุ</b>โปรแกรมไม่มีผู้ใช้/บทบาท/ประกาศ จึงไม่มีงานจัดการผู้ใช้ บทนี้รวมข้อมูลเทคนิคที่ IT ควรรู้ ซึ่งสรุปจากซอร์สโค้ดเวอร์ชัน 2.1.2</div>
+
+<h3 id="s6-1">6.1 พอร์ตและ API ภายในเครื่อง</h3>
+<table>
+<tr><th style="width:22%">Endpoint</th><th>หน้าที่</th><th style="width:28%">ข้อมูลที่รับ</th></tr>
+<tr><td><code>GET /health</code></td><td>ตรวจสถานะ ตอบ JSON เช่น <code>status</code>, <code>timestamp</code>, <code>printerStatus</code> (ชื่อเครื่องพิมพ์ที่เลือกไว้ หรือ "default")</td><td>-</td></tr>
+<tr><td><code>POST /print-pdf</code></td><td>ดาวน์โหลด PDF จาก URL แล้วพิมพ์ (หมดเวลา 30 วินาที)</td><td><code>pdfUrl</code>, <code>jobType</code></td></tr>
+<tr><td><code>POST /print-pdf-data</code></td><td>รับข้อมูล สร้าง PDF เอง แล้วพิมพ์</td><td><code>jobType</code> (<code>reportDoc</code> | <code>sticker</code>), <code>payload</code></td></tr>
+<tr><td><code>POST /print-blank-pe</code></td><td>พิมพ์ Blank PE Form ไปยัง Report Printer</td><td>-</td></tr>
+</table>
+<ul>
+<li>พอร์ตคงที่ <code>9876</code> เปลี่ยนไม่ได้จากหน้าจอ (กำหนดในโค้ด)</li>
+<li>ถ้ามีงานซ้อนกัน ไม่มีคิวภายในโปรแกรม ใช้คิวของ Windows</li>
+<li>ตอบสำเร็จด้วยข้อความ <code>Print job sent successfully</code> / <code>Print job (data) sent successfully</code> / <code>Blank PE form print job sent successfully</code> ข้อผิดพลาดตอบ HTTP 400 (ข้อมูลไม่ครบ) หรือ 500 (พิมพ์/สร้างไม่สำเร็จ)</li>
+</ul>
+<div class="box warn"><b class="t">ข้อควรระวัง</b>โค้ดเปิดรับที่ <code>0.0.0.0</code> (ทุกการ์ดเครือข่าย) ไม่ใช่เฉพาะ <code>127.0.0.1</code> และเปิด CORS ให้ทุกต้นทาง เครื่องอื่นในเครือข่ายอาจเรียกสั่งพิมพ์ได้ ควรกันด้วยไฟร์วอลล์ Windows (ปิดรับ inbound พอร์ต 9876 จากเครื่องอื่น)</div>
+
+<h3 id="s6-2">6.2 Chrome และ Private Network Access</h3>
+<p>เบราว์เซอร์ Chrome บล็อกเว็บสาธารณะ (https) ที่พยายามเรียก <code>127.0.0.1</code> ถ้าไม่ได้รับ header พิเศษ โปรแกรมส่ง <code>Access-Control-Allow-Private-Network: true</code> กลับไปแล้ว (เพิ่มใน v2.1.2) หากเว็บยังขึ้น <code>Permission was denied to access the 'loopback' address space</code> ให้ตรวจว่าใช้ Print Agent v2.1.2 ขึ้นไป</p>
+
+<h3 id="s6-3">6.3 โฟลเดอร์ชั่วคราวและไฟล์ที่ค้าง</h3>
+<ul>
+<li>ที่อยู่: <code>%TEMP%\print-agent-jobs</code> (เปิดได้ด้วย <span class="ui">Open Temp Folder</span>)</li>
+<li>ไฟล์ตั้งชื่อ <code>jobType-เวลา.pdf</code> ลบทิ้งทันทีหลังพิมพ์ ถ้าลบไม่ได้จะมี log เตือน <code>Failed to delete temp file</code></li>
+<li>ถ้างานพิมพ์ล้มเหลวกลางทาง ไฟล์อาจค้างอยู่ ลบได้เองอย่างปลอดภัยเมื่อไม่มีงานกำลังพิมพ์ และไฟล์อาจมีข้อมูลผู้ป่วย</li>
+</ul>
+
+<h3 id="s6-4">6.4 ติดตั้ง สร้างตัวติดตั้ง และเวอร์ชัน</h3>
+<table>
+<tr><th style="width:36%">คำสั่ง (<code>npm run …</code>)</th><th>ผล</th></tr>
+<tr><td><code>start</code></td><td>รันโหมดพัฒนา</td></tr>
+<tr><td><code>build:win</code> / <code>dist-win-installer</code></td><td>สร้างตัวติดตั้ง Windows (NSIS)</td></tr>
+<tr><td><code>dist-win-portable</code></td><td>สร้างแบบพกพา</td></tr>
+<tr><td><code>release</code></td><td>สร้างและเผยแพร่ไปยัง GitHub Releases (ต้องมี <code>.env</code>)</td></tr>
+</table>
+<p>การอัปเดตอัตโนมัติอ่านจากที่เก็บ GitHub <code>ITSEMED/print-agent-ui</code> ต้องเพิ่มเลขเวอร์ชันใน <code>package.json</code> ก่อนเผยแพร่รุ่นใหม่</p>
+
+<h3 id="s6-5">6.5 ความปลอดภัย</h3>
+<div class="box danger"><b class="t">อันตราย</b>ซอร์สโค้ด <code>main.js</code> มี token ของ GitHub ฝังอยู่ในโค้ด (สำหรับดาวน์โหลดอัปเดตจากที่เก็บส่วนตัว) ใครได้ตัวติดตั้งหรือโค้ดจะเห็น token ได้ ควรตรวจสิทธิ์ของ token ให้เป็นแบบอ่านอย่างเดียว หรือเปลี่ยน token และเลิกฝังไว้ในโค้ด</div>
+</section>
+
+<!-- ============ ภาคผนวก ============ -->
+<section class="chapter" id="appA">
+<h2><span class="num">ก</span>ภาคผนวก ก: ข้อความใน Activity Logs</h2>
+<table>
+<tr><th style="width:38%">ข้อความ</th><th>ความหมาย</th></tr>
+<tr><td><code>UI initialized. Waiting for ready signal...</code></td><td>หน้าจอเริ่มทำงาน</td></tr>
+<tr><td><code>UI ready. Agent init...</code></td><td>กำลังเริ่มเซิร์ฟเวอร์</td></tr>
+<tr><td><code>Agent ready (Port 9876)</code></td><td>พร้อมรับงาน</td></tr>
+<tr><td><code>Tray icon created.</code></td><td>สร้างไอคอนถาดสำเร็จ (ถ้าไม่พบไฟล์ไอคอนจะเตือน <code>Tray icon not found…</code>)</td></tr>
+<tr><td><code>Printers: Refreshing list...</code> / <code>Printers: Found N. Select above.</code></td><td>กำลังโหลด / โหลดรายการเครื่องพิมพ์เสร็จ</td></tr>
+<tr><td><code>Config: Sticker printer set to -> … (session)</code></td><td>เปลี่ยนเครื่องพิมพ์สติกเกอร์ ส่วน <code>Config: reportDoc -> …</code> คือฝั่ง Report</td></tr>
+<tr><td><code>Job: sticker …</code> / <code>Job: reportDoc …</code></td><td>รับงานพิมพ์</td></tr>
+<tr><td><code>PDF saved to: …</code> → <code>Printing … with options: …</code> → <code>Deleted temp file: …</code></td><td>ลำดับปกติของงานพิมพ์</td></tr>
+<tr><td><code>Health: OK</code></td><td>มีการตรวจสุขภาพ</td></tr>
+<tr><td><code>UI window hidden. Agent continues in tray.</code></td><td>กด X แล้วซ่อนไว้ที่ถาด</td></tr>
+<tr><td><code>Agent is quitting...</code></td><td>กำลังปิดโปรแกรม</td></tr>
+<tr><td><code>AGENT SERVER ERROR: …</code></td><td>เปิดเซิร์ฟเวอร์ไม่ได้ (เช่น พอร์ตถูกใช้แล้ว)</td></tr>
+</table>
+</section>
+
+<section class="chapter" id="appB">
+<h2><span class="num">ข</span>ภาคผนวก ข: คำถามที่พบบ่อยและการแก้ปัญหา</h2>
+<h3 id="sB-1">ข.1 เว็บสั่งพิมพ์แล้วไม่มีอะไรออกมา</h3>
+<ol>
+<li>ดูว่า Print Agent เปิดอยู่ (ไอคอนที่ถาดระบบ) ถ้าไม่มี ให้เปิดโปรแกรม</li>
+<li>ดู <span class="ui">Status</span> ต้องเป็น <span class="ui">Running</span> แล้วกด <span class="ui">Test Health</span></li>
+<li>ดู Activity Logs ว่ามี <code>Job: …</code> เข้ามาหรือไม่ — ถ้าไม่มี ปัญหาอยู่ที่ฝั่งเว็บ/เบราว์เซอร์ (ดู ข้อ 6.2) — ถ้ามีแต่เป็นสีแดง ให้อ่านข้อความ (บทที่ 3 หัวข้อ 3.5)</li>
+<li>ตรวจเครื่องพิมพ์: เปิดอยู่ มีกระดาษ/ม้วนสติกเกอร์ ไม่ติด และสถานะเป็น 🟢</li>
+<li>ดูคิวงานพิมพ์ของ Windows ว่ามีงานค้างหรือหยุดชั่วคราว</li>
+</ol>
+<h3 id="sB-2">ข.2 สติกเกอร์ออกที่เครื่อง A4 / ผิดเครื่อง</h3>
+<p>ยังไม่ได้เลือก <span class="ui">Sticker Printer</span> (ใช้เครื่องเริ่มต้นของ Windows) หรือโปรแกรมถูกเปิดใหม่ จึงลืมค่าที่เลือก เลือกใหม่ตามบท 2.2</p>
+<h3 id="sB-3">ข.3 Status เป็น Server Error</h3>
+<p>log ขึ้น <code>Agent Server Error: … Port 9876 might be in use.</code> แปลว่าพอร์ตถูกใช้อยู่ มักเกิดจากเปิด Print Agent ซ้ำสองตัว ให้ปิดตัวที่ซ้ำ (Quit Agent จากถาดระบบ หรือสิ้นสุดงานใน Task Manager) แล้วเปิดใหม่ครั้งเดียว</p>
+<h3 id="sB-4">ข.4 Dropdown เครื่องพิมพ์ว่างหรือไม่เห็นเครื่องที่ต้องการ</h3>
+<p>กด <span class="ui">Refresh Printers</span> ถ้ายังไม่เห็น ตรวจว่า Windows เห็นเครื่องพิมพ์ใน Settings → Printers &amp; scanners ถ้า Windows เห็นแต่โปรแกรมไม่เห็น ให้ดู log หา <code>PowerShell exec error</code></p>
+<h3 id="sB-5">ข.5 ปุ่ม Open Temp Folder กดไม่ได้</h3>
+<p>ปุ่มจะใช้ได้เมื่อโปรแกรมแจ้งตำแหน่งโฟลเดอร์แล้ว ให้รอสักครู่หลังเปิดโปรแกรม ถ้ายังเป็นสีเทา ให้ปิดแล้วเปิดโปรแกรมใหม่</p>
+<h3 id="sB-6">ข.6 Check Update ขึ้น error</h3>
+<p>ตรวจอินเทอร์เน็ต และตรวจว่าเปิดโปรแกรมที่ติดตั้งจริง ไม่ใช่โหมดพัฒนา (ดูบทที่ 5)</p>
+<h3 id="sB-7">ข.7 ปิดหน้าต่างแล้วหาโปรแกรมไม่เจอ</h3>
+<p>โปรแกรมไม่ได้ปิด แต่ซ่อนอยู่ที่ถาดระบบ (ลูกศรขึ้นข้างนาฬิกา) คลิกซ้ายที่ไอคอนเพื่อเปิดหน้าต่างกลับมา</p>
+</section>
+
+<section class="chapter" id="appC">
+<h2><span class="num">ค</span>ภาคผนวก ค: แนวปฏิบัติที่แนะนำ</h2>
+<ul>
+<li>เปิด Print Agent ก่อนเริ่มงานทุกวัน และปล่อยให้อยู่ที่ถาดระบบตลอดเวลาให้บริการ</li>
+<li>หลังเปิดโปรแกรมทุกครั้ง ให้เลือก Sticker Printer และ Report Printer ก่อน แล้วกด Test Health</li>
+<li>ห้ามกด Quit Agent ระหว่างให้บริการ ถ้าเพียงต้องการเก็บหน้าต่าง ให้กด X</li>
+<li>ติดตั้งอัปเดตนอกเวลาให้บริการ</li>
+<li>เมื่อพบปัญหา ให้จดข้อความสีแดงใน Activity Logs และเวลาที่เกิด ส่งให้ IT</li>
+<li>IT ควรกันพอร์ต 9876 ไม่ให้เครื่องอื่นเรียกเข้า และตรวจโฟลเดอร์ <code>print-agent-jobs</code> เป็นระยะ</li>
+</ul>
+</section>
+
+<section class="chapter" id="appD">
+<h2><span class="num">ง</span>ภาคผนวก ง: ประวัติเวอร์ชัน (จาก README)</h2>
+<table>
+<tr><th style="width:16%">เวอร์ชัน</th><th>การเปลี่ยนแปลง</th></tr>
+<tr><td>2.1.2</td><td>เพิ่ม CORS PNA สำหรับ Chrome</td></tr>
+<tr><td>2.1.1</td><td>เพิ่มการพิมพ์ Note sticker</td></tr>
+<tr><td>2.1.0</td><td>อัปเดต token</td></tr>
+<tr><td>2.0.9</td><td>แก้การแสดงอายุ: ถ้าไม่มีข้อมูลจะไม่คำนวณและไม่แสดง</td></tr>
+<tr><td>2.0.8</td><td>เพิ่ม Auto-update, ปุ่ม Check Update, แสดงเลขเวอร์ชัน; Blank PE Form บันทึกเป็น PDF และซ่อนวันที่ตรวจ; แก้ paperSize ที่แสดง [object Object]; เปลี่ยนคำว่า HN เป็น CN</td></tr>
+<tr><td>2.0.0</td><td>เพิ่มโหมดการพิมพ์ใน PE และ Sticker</td></tr>
+<tr><td>1.0.2</td><td>สร้างโฟลเดอร์ temp อัตโนมัติ</td></tr>
+<tr><td>1.0.1</td><td>แก้บั๊กชื่อเครื่องพิมพ์ภาษาไทย</td></tr>
+</table>
+</section>
+
+</main>
+</div>
+<button id="totop" class="no-print" type="button" title="กลับขึ้นบนสุด" aria-label="กลับขึ้นบนสุด">↑</button>
+
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var manual=$('#manual');
+
+  /* ensure every h3 has id */
+  $$('h3',manual).forEach(function(h,i){ if(!h.id) h.id='h3-auto-'+i; });
+
+  /* TOC */
+  var toc=$('#toc'), heads=$$('h2,h3',manual), tocLinks=[];
+  heads.forEach(function(h){
+    var a=document.createElement('a');
+    var sec=h.closest('section');
+    if(h.tagName==='H2'){ a.className='l2'; a.href='#'+sec.id; a.textContent=(sec.id.indexOf('app')===0?'ภาคผนวก ':'บทที่ ')+h.querySelector('.num').textContent+' '+h.textContent.replace(h.querySelector('.num').textContent,'').trim().replace(/^ภาคผนวก . ?: ?/,''); }
+    else { a.className='l3'; a.href='#'+h.id; var c3=h.cloneNode(true); $$('.perm',c3).forEach(function(x){x.remove();}); a.textContent=c3.textContent.replace(/\s+/g,' ').trim(); }
+    toc.appendChild(a); tocLinks.push({a:a,h:h});
+  });
+  function spy(){
+    var y=window.scrollY+130, cur=null;
+    tocLinks.forEach(function(t){ if(t.h.getBoundingClientRect().top+window.scrollY<=y) cur=t; });
+    tocLinks.forEach(function(t){ t.a.classList.toggle('act',t===cur); });
+    if(cur){ var tb=toc.getBoundingClientRect(), ab=cur.a.getBoundingClientRect(); if(ab.top<tb.top||ab.bottom>tb.bottom) toc.scrollTop+=ab.top-tb.top-60; }
+    $('#totop').style.display=window.scrollY>600?'block':'none';
+  }
+  window.addEventListener('scroll',spy,{passive:true}); spy();
+
+  /* Quick menu */
+  var cats=[
+    {t:'เริ่มต้นใช้งาน',ids:['ch0','ch1','ch2']},
+    {t:'การพิมพ์',ids:['ch3','ch4']},
+    {t:'อัปเดตและผู้ดูแล',ids:['ch5','ch6']},
+    {t:'ภาคผนวก',ids:['appA','appB','appC','appD']}
+  ];
+  var qbar=$('#qbar');
+  cats.forEach(function(c){
+    var d=document.createElement('div'); d.className='cat';
+    var b=document.createElement('button'); b.type='button'; b.textContent=c.t+' ▾';
+    var m=document.createElement('div'); m.className='qmenu';
+    c.ids.forEach(function(id){
+      var sec=document.getElementById(id), h2=$('h2',sec), n=$('.num',h2).textContent;
+      var a=document.createElement('a'); a.className='ch'; a.href='#'+id;
+      a.textContent=(id.indexOf('app')===0?'':'บทที่ '+n+' ')+h2.textContent.replace(n,'').trim(); m.appendChild(a);
+      $$('h3',sec).forEach(function(h){ var s=document.createElement('a'); s.className='sub'; s.href='#'+h.id; var c3=h.cloneNode(true); $$('.perm',c3).forEach(function(x){x.remove();}); s.textContent=c3.textContent.replace(/\s+/g,' ').trim(); m.appendChild(s); });
+    });
+    b.addEventListener('click',function(e){ e.stopPropagation(); var was=d.classList.contains('open'); closeMenus(); if(!was) d.classList.add('open'); });
+    m.addEventListener('click',function(){ closeMenus(); });
+    d.appendChild(b); d.appendChild(m); qbar.appendChild(d);
+  });
+  function closeMenus(){ $$('.cat.open').forEach(function(x){x.classList.remove('open')}); }
+  document.addEventListener('click',closeMenus);
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'){ closeMenus(); }
+    if(e.key==='/' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)){ e.preventDefault(); $('#q').focus(); }
+  });
+
+  /* Search */
+  var q=$('#q'), sc=$('#sc'), hits=[], hi=-1;
+  function clearMarks(){
+    $$('mark',manual).forEach(function(m){ var p=m.parentNode; p.replaceChild(document.createTextNode(m.textContent),m); p.normalize(); });
+    hits=[]; hi=-1; sc.textContent='';
+  }
+  function runSearch(){
+    clearMarks();
+    var term=q.value.trim(); if(term.length<2) return;
+    var re=new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');
+    var w=document.createTreeWalker(manual,NodeFilter.SHOW_TEXT,{acceptNode:function(n){ return n.parentNode.closest('script,style,svg')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT; }});
+    var nodes=[]; while(w.nextNode()) nodes.push(w.currentNode);
+    nodes.forEach(function(n){
+      var t=n.nodeValue; re.lastIndex=0; if(!re.test(t)) return; re.lastIndex=0;
+      var frag=document.createDocumentFragment(), last=0, m;
+      while((m=re.exec(t))){ if(m[0]==='') break;
+        frag.appendChild(document.createTextNode(t.slice(last,m.index)));
+        var mk=document.createElement('mark'); mk.textContent=m[0]; frag.appendChild(mk); hits.push(mk); last=m.index+m[0].length; }
+      frag.appendChild(document.createTextNode(t.slice(last))); n.parentNode.replaceChild(frag,n);
+    });
+    sc.textContent=hits.length?('0/'+hits.length):'ไม่พบ';
+    if(hits.length) go(1);
+  }
+  function go(d){
+    if(!hits.length) return;
+    if(hi>=0) hits[hi].classList.remove('cur');
+    hi=(hi+d+hits.length)%hits.length; hits[hi].classList.add('cur');
+    hits[hi].scrollIntoView({block:'center'}); sc.textContent=(hi+1)+'/'+hits.length;
+  }
+  var tmr; q.addEventListener('input',function(){ clearTimeout(tmr); tmr=setTimeout(runSearch,200); });
+  q.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); go(e.shiftKey?-1:1); } if(e.key==='Escape'){ q.value=''; clearMarks(); q.blur(); } });
+
+  /* back to top */
+  $('#totop').addEventListener('click',function(){ window.scrollTo({top:0,behavior:'smooth'}); });
+
+  /* Export PDF */
+  var FILE='คู่มือการใช้งาน-Print-Agent';
+  $('#btn-pdf').addEventListener('click',function(){
+    var old=document.title; document.title=FILE; clearMarks();
+    var restore=function(){ document.title=old; window.removeEventListener('afterprint',restore); };
+    window.addEventListener('afterprint',restore); window.print(); setTimeout(restore,1500);
+  });
+
+  /* Export Word */
+  var ST={
+    h2:'font-family:"TH Sarabun New",Tahoma;font-size:24pt;color:#14472D;border-bottom:2px solid #1F7A4D;page-break-before:always;margin:0 0 10pt 0;',
+    h3:'font-family:"TH Sarabun New",Tahoma;font-size:18pt;color:#0E4429;margin:14pt 0 4pt 0;',
+    h4:'font-family:"TH Sarabun New",Tahoma;font-size:16pt;margin:8pt 0 2pt 0;',
+    p:'font-family:"TH Sarabun New",Tahoma;font-size:15pt;margin:4pt 0;',
+    li:'font-family:"TH Sarabun New",Tahoma;font-size:15pt;margin:2pt 0;',
+    table:'border-collapse:collapse;width:100%;',
+    th:'border:1px solid #999999;background:#EAF3EE;padding:3pt 5pt;font-family:"TH Sarabun New",Tahoma;font-size:14pt;text-align:left;vertical-align:top;',
+    td:'border:1px solid #999999;padding:3pt 5pt;font-family:"TH Sarabun New",Tahoma;font-size:14pt;vertical-align:top;',
+    code:'font-family:Consolas,"Courier New";font-size:12pt;background:#EEF2F6;',
+    figcaption:'font-family:"TH Sarabun New",Tahoma;font-size:13pt;color:#555555;margin:2pt 0 10pt 0;'
+  };
+  var BOX={tip:['#E8F5EE','#2E9E66'],warn:['#FFF4DC','#E0A21A'],note:['#E7F0FB','#3B82C4'],danger:['#FDE8E8','#D64545']};
+  function b64utf8(s){ var by=new TextEncoder().encode(s), bin='',i; for(i=0;i<by.length;i+=0x8000) bin+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000)); return btoa(bin); }
+  function wrap76(s){ return s.replace(/.{1,76}/g,'$&\r\n'); }
+  function svgToPng(svg){
+    return new Promise(function(res,rej){
+      var vb=svg.viewBox.baseVal, W=vb.width, H=vb.height, x=new XMLSerializer().serializeToString(svg);
+      if(x.indexOf('xmlns=')<0) x=x.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');
+      var img=new Image();
+      img.onload=function(){ var c=document.createElement('canvas'); c.width=W*2; c.height=H*2; var g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/png').split(',')[1]); };
+      img.onerror=rej; img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x);
+    });
+  }
+  $('#btn-doc').addEventListener('click',async function(){
+    var btn=this; btn.disabled=true; var label=btn.textContent; btn.textContent='กำลังสร้าง...';
+    try{
+      clearMarks();
+      var src=manual.cloneNode(true);
+      $$('.no-print,.no-export',src).forEach(function(e){e.remove();});
+      var imgs=[], origSvgs=$$('svg',manual);
+      var cl=$$('svg',src);
+      for(var i=0;i<cl.length;i++){
+        var png=await svgToPng(origSvgs[i]); var name='fig'+(i+1)+'.png'; imgs.push({name:name,data:png});
+        var im=document.createElement('img'); im.src='file:///C:/'+name; im.width=620; im.height=Math.round(620*origSvgs[i].viewBox.baseVal.height/origSvgs[i].viewBox.baseVal.width);
+        cl[i].parentNode.replaceChild(im,cl[i]);
+      }
+      /* TOC text + cover + chapter headings */
+      var tocHtml='<h2 style="'+ST.h2.replace('page-break-before:always;','page-break-before:always;')+'">สารบัญ</h2>';
+      $$('h2',src).forEach(function(h){
+        var sec=h.closest('section'), n=$('.num',h).textContent, isApp=sec.id.indexOf('app')===0;
+        var title=h.textContent.replace(n,'').trim().replace(/^ภาคผนวก . ?: ?/,'');
+        var full=(isApp?'ภาคผนวก '+n+' ':'บทที่ '+n+' ')+title;
+        tocHtml+='<p style="'+ST.p+'">'+full.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';
+        h.innerHTML=full.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      });
+      var cover=$('#cover',src);
+      var coverHtml='<div style="text-align:center;margin-top:120pt;font-family:\'TH Sarabun New\',Tahoma;"><p style="font-size:18pt;">SEMed Living Care Hospital</p><p style="font-size:40pt;color:#14472D;font-weight:bold;">คู่มือการใช้งาน<br>Print Agent</p><p style="font-size:18pt;">โปรแกรมช่วยพิมพ์สติกเกอร์และเอกสาร PE Form อัตโนมัติ<br>สำหรับเว็บลงทะเบียนงาน Checkup</p><p style="font-size:14pt;color:#555555;margin-top:60pt;">เวอร์ชันโปรแกรมที่อ้างอิง: 2.1.2<br>จัดทำจากการอ่านซอร์สโค้ด (ยังไม่ได้ทดสอบกับเครื่องพิมพ์จริง)</p></div>';
+      cover.remove();
+      /* internal links -> text */
+      $$('a',src).forEach(function(a){ a.replaceWith(document.createTextNode(a.textContent)); });
+      /* inline styles */
+      ['h3','h4','p','li','table','th','td','figcaption'].forEach(function(t){ $$(t,src).forEach(function(e){ e.setAttribute('style',(e.getAttribute('style')||'')+ST[t]); }); });
+      $$('h2',src).forEach(function(e){ e.setAttribute('style',ST.h2); });
+      $$('code',src).forEach(function(e){ e.setAttribute('style',ST.code); });
+      $$('.ui',src).forEach(function(e){ e.setAttribute('style','background:#EEF2F6;font-weight:bold;'); });
+      $$('.perm',src).forEach(function(e){ e.setAttribute('style','font-family:Consolas;font-size:10pt;background:#EEF2F6;color:#444444;'); });
+      $$('.req',src).forEach(function(e){ e.setAttribute('style','color:#D64545;font-weight:bold;'); });
+      $$('.box',src).forEach(function(e){
+        var k=Object.keys(BOX).filter(function(c){return e.classList.contains(c)})[0]||'note';
+        e.setAttribute('style','background:'+BOX[k][0]+';border-left:4px solid '+BOX[k][1]+';padding:5pt 8pt;margin:8pt 0;font-family:"TH Sarabun New",Tahoma;font-size:15pt;');
+        var t=$('.t',e); if(t) t.setAttribute('style','font-weight:bold;display:block;');
+      });
+      $$('.tw,figure',src).forEach(function(e){ e.removeAttribute('class'); });
+      var body=coverHtml+tocHtml+src.innerHTML;
+      var html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>'+FILE+'</title><style>@page{size:21cm 29.7cm;margin:2cm 1.8cm}body{font-family:"TH Sarabun New",Tahoma;font-size:15pt;}</style></head><body>'+body+'</body></html>';
+      var B='----=_NextPart_PrintAgent_'+Date.now();
+      var mh='MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="'+B+'"; type="text/html"\r\n\r\n';
+      mh+='--'+B+'\r\nContent-Type: text/html; charset="utf-8"\r\nContent-Transfer-Encoding: base64\r\nContent-Location: file:///C:/manual.htm\r\n\r\n'+wrap76(b64utf8(html))+'\r\n';
+      imgs.forEach(function(f){ mh+='--'+B+'\r\nContent-Location: file:///C:/'+f.name+'\r\nContent-Transfer-Encoding: base64\r\nContent-Type: image/png\r\n\r\n'+wrap76(f.data)+'\r\n'; });
+      mh+='--'+B+'--\r\n';
+      var blob=new Blob([mh],{type:'application/msword'});
+      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=FILE+'.doc'; document.body.appendChild(a); a.click();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000);
+    }catch(err){ alert('สร้างไฟล์ Word ไม่สำเร็จ: '+err.message); }
+    btn.disabled=false; btn.textContent=label;
+  });
+})();
+</script>
+</body>
+</html>
