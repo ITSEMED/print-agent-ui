@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit'
 import { fontPaths, imagePaths } from '../config/pdf.config.js'
 import bwipjs from 'bwip-js'
 import fs from 'fs'
+import { alcoholCheckbox, smokingCheckbox } from '../utils/lifestyle-habit.js'
 
 
 //  leading zero
@@ -30,9 +31,10 @@ const getChristianYear = (dateReg) => {
     if (dateReg instanceof Date) {
         return dateReg.getFullYear();
     }
-    // ถ้าเป็น Int (ปี พ.ศ.) อยู่แล้ว ให้ลบ 543 เพื่อแปลงเป็น ค.ศ.
+    // ถ้าเป็น Int: ปกติเป็น พ.ศ. ให้ลบ 543 แต่ข้อมูลที่ import มาบางส่วนเก็บเป็น ค.ศ. (< 2400 เช่น 2025)
+    // ซึ่งต้องคืนค่าเดิม ไม่งั้นลบ 543 แล้วได้ปี 1482
     if (typeof dateReg === 'number') {
-        return dateReg - 543;
+        return dateReg >= 2400 ? dateReg - 543 : dateReg;
     }
     // ถ้าเป็น string ให้แปลงเป็น number ก่อน
     const christianYear = parseInt(dateReg.toString().slice(-4));
@@ -360,7 +362,9 @@ const createPEFormPDF = async (data, blankMode = false) => {
 
 
     // ปีใหม่
-    const newBuddhistYear = newHealthRecord?.DateReg ? convertToBuddhistYear(newHealthRecord.DateReg) : null;
+    // ปีฝั่งขวา = ปีปัจจุบันเสมอ (ตรงกับ print.service.js ของระบบหลัก) ไม่อ่านจาก DateReg
+    const currentYear = new Date().getFullYear();
+    const newBuddhistYear = currentYear + 543;
     doc.font(fontPaths.thSarabunNewBold)
         .fontSize(10)
         .text('ปี ' + (newBuddhistYear || '.......................'), 315, 118);
@@ -504,9 +508,9 @@ const createPEFormPDF = async (data, blankMode = false) => {
 
     doc.font(fontPaths.thSarabunNew)
         .fontSize(10)
-    drawCheckbox(295, 232, newHealthRecord?.alcohol === 'ดื่ม');
+    drawCheckbox(295, 232, alcoholCheckbox(newHealthRecord?.alcohol) === 'ดื่ม');
     doc.text('ดื่ม', 310, 232);
-    drawCheckbox(330, 232, newHealthRecord?.alcohol === 'ไม่ดื่ม');
+    drawCheckbox(330, 232, alcoholCheckbox(newHealthRecord?.alcohol) === 'ไม่ดื่ม');
     doc.text('ไม่ดื่ม', 345, 232);
 
     doc.moveTo(10, 245).lineTo(370, 245).stroke(); //เส้นแบ่งบรรทัด
@@ -519,9 +523,9 @@ const createPEFormPDF = async (data, blankMode = false) => {
 
     doc.font(fontPaths.thSarabunNew)
         .fontSize(10)
-    drawCheckbox(295, 247, newHealthRecord?.smoking === 'สูบ');
+    drawCheckbox(295, 247, smokingCheckbox(newHealthRecord?.smoking) === 'สูบ');
     doc.text('สูบ', 310, 247);
-    drawCheckbox(330, 247, newHealthRecord?.smoking === 'ไม่สูบ');
+    drawCheckbox(330, 247, smokingCheckbox(newHealthRecord?.smoking) === 'ไม่สูบ');
     doc.text('ไม่สูบ', 345, 247);
 
     doc.moveTo(10, 260).lineTo(370, 260).stroke(); //เส้นแบ่งบรรทัด    
@@ -858,8 +862,8 @@ const createPEFormPDF = async (data, blankMode = false) => {
 
 
     // แสดงรายการตรวจ
-    const newBuddhistYearForList = newHealthRecord?.DateReg ? convertToBuddhistYear(newHealthRecord.DateReg) : null;
-    const newChristianYearForList = newHealthRecord?.DateReg ? getChristianYear(newHealthRecord.DateReg) : null;
+    const newBuddhistYearForList = currentYear + 543;
+    const newChristianYearForList = currentYear;
     doc.font(fontPaths.thSarabunNewBold)
         .fontSize(6)
         .text('รายการตรวจสุขภาพ ปี ' + (newBuddhistYearForList || '.......................') +

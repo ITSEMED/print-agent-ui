@@ -465,14 +465,9 @@ function startPrintAgentServer() {
             return res.status(400).json({ message: "Missing hn in payload" });
           }
           
-          // แปลง DateReg จาก string เป็น Date object
-          if (apiData?.oldHealthRecord?.DateReg) {
-            apiData.oldHealthRecord.DateReg = new Date(apiData.oldHealthRecord.DateReg);
-          }
-          if (apiData?.newHealthRecord?.DateReg) {
-            apiData.newHealthRecord.DateReg = new Date(apiData.newHealthRecord.DateReg);
-          }
-          
+          // DateReg เป็น Int ปี พ.ศ. (เช่น 2568) หรือ null — ห้ามแปลงด้วย new Date()
+          // เพราะ new Date(2568) = 1970 (นับเป็นมิลลิวินาที) แล้ว +543 กลายเป็นปี 2513
+          // ส่งต่อค่าที่ได้รับมาตามเดิมเลย
           pdfBuffer = await generatePEFormBuffer(hn, false, null, apiData || null);
           if (!pdfBuffer) {
             return res.status(400).json({ message: "PE buffer is empty" });
