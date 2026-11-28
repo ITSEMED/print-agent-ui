@@ -137,7 +137,15 @@ function populatePrinterDropdowns(printers) {
         const option = document.createElement("option");
         option.value = printer.name;
         const displayInfo = getPrinterDisplayInfo(printer);
-        option.textContent = `${displayInfo.symbol} ${printer.name}`;
+        // บอกสถานะท้ายชื่อด้วย ไม่งั้นมี Copy 1..N เยอะๆ จะดูจากจุดสีอย่างเดียวไม่ออก
+        // "Online" เฉยๆ ไม่ต้องเขียน ดูจากจุดเขียวก็พอ
+        const statusNote = String(displayInfo.text || "")
+          .replace(/^Online\s*-\s*/, "")
+          .replace(/^Online\s*\((.*)\)$/, "$1")
+          .replace(/^Online$/, "");
+        option.textContent = `${displayInfo.symbol} ${printer.name}${
+          statusNote ? ` — ${statusNote}` : ""
+        }`;
         option.title = `Status: ${displayInfo.text} (Raw PS Status: ${
           printer.status !== undefined ? printer.status : "N/A"
         })`;

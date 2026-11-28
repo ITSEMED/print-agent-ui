@@ -177,16 +177,65 @@ function logToRenderer(level, originalMessage) {
     );
   }
 }
+// --- สถานะเครื่องพิมพ์ ---
+// Get-Printer.PrinterStatus เป็น bit flag (PRINTER_STATUS_*) ไม่ใช่รหัส 1-7 ของ WMI
+// เช่น 0 = Normal, 128 = Offline, 131072 = TonerLow
+const PRINTER_STATUS_FLAGS = [
+  [0x1, "Paused", "error"],
+  [0x2, "Error", "error"],
+  [0x8, "Paper Jam", "error"],
+  [0x10, "Paper Out", "error"],
+  [0x40, "Paper Problem", "error"],
+  [0x80, "Offline", "offline"],
+  [0x400, "Printing", "busy"],
+  [0x1000, "Not Available", "offline"],
+  [0x10000, "Warming Up", "busy"],
+  [0x20000, "Toner Low", "warn"],
+  [0x40000, "No Toner", "error"],
+  [0x100000, "User Intervention", "error"],
+  [0x400000, "Door Open", "error"],
+  [0x800000, "Server Unknown", "offline"],
+  [0x1000000, "Power Save", "warn"],
+];
+
+function decodePrinterStatus(status) {
+  const flags = PRINTER_STATUS_FLAGS.filter(([bit]) => (status & bit) !== 0);
+  const bad = flags.filter(([, , kind]) => kind === "error" || kind === "offline");
+  if (bad.length > 0) {
+    return { isOnline: false, statusText: bad.map(([, name]) => name).join(", ") };
+  }
+  const notes = flags.map(([, name]) => name);
+  return {
+    isOnline: true,
+    statusText: notes.length ? `Online (${notes.join(", ")})` : "Online",
+  };
+}
+
+// เครื่องพิมพ์ USB: Windows ยังรายงาน Normal แม้ถอดสายแล้ว และสร้าง "(Copy N)" ใหม่ทุกครั้ง
+// ที่เสียบเครื่องคนละตัว เลยต้องดูจาก PnP device ว่าพอร์ต (USB001, USB002, ...) ไหนเสียบอยู่จริง
+// InstanceId ของ device ลงท้ายด้วยชื่อพอร์ต เช่น USBPRINT\BIRCHBP-744_PLUS\6&B825D1D&0&USB002
+function buildUsbPortPresence(devices) {
+  const presence = new Map(); // "USB002" -> true/false
+  for (const d of devices || []) {
+    const match = d && typeof d.InstanceId === "string" && d.InstanceId.match(/&(USB\d+)$/i);
+    if (!match) continue;
+    const port = match[1].toUpperCase();
+    presence.set(port, presence.get(port) === true || d.Present === true);
+  }
+  return presence;
+}
+
 // --- Function to check printers using PowerShell (Windows specific) ---
 function checkPrintersViaPowerShell() {
   return new Promise((resolve, reject) => {
-    // Select-Object Name, PrinterStatus, Default, WorkOffline, QueuedJobCount
-    // PrinterStatus codes: 1=Other, 2=Unknown, 3=Idle, 4=Printing, 5=Warmup, 6=Stopped printing, 7=Offline
+    // ห้ามใช้ " ในคำสั่ง เพราะถูกครอบด้วย "..." ตอนส่งให้ powershell.exe
     const command =
-      "Get-Printer | Select-Object Name, PrinterStatus, Default | ConvertTo-Json -Compress";
+      "$p = @(Get-Printer | Select-Object Name, PrinterStatus, Default, PortName); " +
+      "$d = @(Get-PnpDevice -Class Printer -ErrorAction SilentlyContinue | Select-Object InstanceId, Present); " +
+      "@{ printers = $p; devices = $d } | ConvertTo-Json -Compress -Depth 3";
 
     exec(
-      `chcp 65001 > nul && powershell.exe -Command "${command}"`,
+      `chcp 65001 > nul && powershell.exe -NoProfile -Command "${command}"`,
       { maxBuffer: 1024 * 1024 },
       (error, stdout, stderr) => {
         if (error) {
@@ -232,18 +281,14 @@ function checkPrintersViaPowerShell() {
 
         try {
           const rawJson = stdout.trim();
-          let psPrinters = JSON.parse(rawJson);
+          const parsed = JSON.parse(rawJson);
+          // ConvertTo-Json แปลง array ที่มีตัวเดียวเป็น object เดี่ยว
+          const asArray = (v) => (Array.isArray(v) ? v : v ? [v] : []);
+          const psPrinters = asArray(parsed?.printers).filter(Boolean);
+          const pnpDevices = asArray(parsed?.devices).filter(Boolean);
+          const usbPortPresence = buildUsbPortPresence(pnpDevices);
 
-          // If Get-Printer returns a single object, JSON.parse might not make it an array
-          if (
-            !Array.isArray(psPrinters) &&
-            typeof psPrinters === "object" &&
-            psPrinters !== null
-          ) {
-            psPrinters = [psPrinters];
-          }
-
-          if (!Array.isArray(psPrinters)) {
+          if (!parsed || typeof parsed !== "object") {
             logToRenderer(
               "error",
               `PowerShell output was not a valid JSON array: ${rawJson}`
@@ -254,33 +299,18 @@ function checkPrintersViaPowerShell() {
           }
 
           const printers = psPrinters.map((printer) => {
-            // PrinterStatus from PowerShell: 3 = Idle (Online), 7 = Offline
-            // Other values: 1=Other, 2=Unknown, 4=Printing, 5=Warmup, 6=Stopped printing
-            let isOnline;
-            let statusText = "Unknown";
-            switch (printer.PrinterStatus) {
-              case 3: // Idle
-                isOnline = true;
-                statusText = "Online";
-                break;
-              case 4: // Printing
-              case 5: // Warmup
-                isOnline = true;
-                statusText = "Busy";
-                break;
-              case 7: // Offline
+            let { isOnline, statusText } = decodePrinterStatus(
+              Number(printer.PrinterStatus) || 0
+            );
+
+            const port = String(printer.PortName || "").trim().toUpperCase();
+            if (/^USB\d+$/.test(port) && usbPortPresence.size > 0) {
+              if (usbPortPresence.get(port) !== true) {
                 isOnline = false;
-                statusText = "Offline";
-                break;
-              case 1: // Other
-              case 2: // Unknown
-              case 6: // Stopped printing
-                isOnline = false; // Treat as effectively not ready
-                statusText = "Issue/Unknown";
-                break;
-              default:
-                isOnline = undefined; // Cannot determine definitively
-                statusText = `Unknown (${printer.PrinterStatus})`;
+                statusText = `ไม่ได้เสียบ (${port})`;
+              } else if (isOnline) {
+                statusText = statusText.replace(/^Online/, `Online - เสียบอยู่ ${port}`);
+              }
             }
 
             return {
@@ -288,11 +318,16 @@ function checkPrintersViaPowerShell() {
               displayName: printer.Name.trim(), // PowerShell gives Name
               description: "", // PowerShell command doesn't fetch this by default
               status: printer.PrinterStatus, // Keep raw PS status
-              isDefault: printer.Default || false, // PowerShell 'Default' is boolean
+              portName: printer.PortName || "",
+              isDefault: printer.Default || false,
               isOnline: isOnline,
-              statusText: statusText, // Add the interpreted text status
+              statusText: statusText,
             };
           });
+
+          // ตัวที่ใช้ได้ขึ้นก่อน จะได้ไม่ต้องไล่หาใน Copy 1..N
+          const rank = (p) => (p.isOnline === true ? 0 : p.isOnline === false ? 2 : 1);
+          printers.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
           resolve(printers);
         } catch (parseError) {
           logToRenderer(
