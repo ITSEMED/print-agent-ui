@@ -25,6 +25,23 @@ console.log("[Main] Initial sessionSelectedPrinters:", sessionSelectedPrinters);
 
 let agentServerInstance = null; // To store the server instance
 
+// --- จับเวลางานพิมพ์ (หาว่าช้าตรงไหน) ---
+// "ได้ไฟล์" = ดาวน์โหลด (on-cloud) หรือสร้าง PDF ในเครื่อง (on-premise)
+// "print" = เวลาที่ print() ใช้ (เปิด SumatraPDF + ส่งเข้าคิว Windows) — print() เสร็จแล้วกระดาษยังไม่ออก
+//   แปลว่ารอที่ตัวเครื่องพิมพ์ (วอร์มเครื่อง/ตื่นจาก sleep/ส่งผ่านเครือข่าย)
+const jobLabel = (jobType) =>
+  jobType === "reportDoc" ? "PE" : jobType === "sticker" ? "Sticker" : jobType;
+
+function logJobTiming(jobType, t0, tFile, tPrinted, sizeBytes, fileStep) {
+  const sizeKB = sizeBytes ? ` (${Math.round(sizeBytes / 1024)} KB)` : "";
+  logToRenderer(
+    "info",
+    `⏱ ${jobLabel(jobType)}: ${fileStep} ${tFile - t0}ms${sizeKB}, print ${
+      tPrinted - tFile
+    }ms, รวม ${tPrinted - t0}ms`
+  );
+}
+
 // --- Logging Function (sends to renderer and main console) ---
 function logToRenderer(level, originalMessage) {
   const timestamp = new Date().toLocaleTimeString();
@@ -356,6 +373,7 @@ function startPrintAgentServer() {
     agentApp.use(express.json({ limit: "50mb" }));
 
     agentApp.post("/print-pdf", async (req, res) => {
+      const t0 = Date.now();
       try {
         const { pdfUrl, jobType } = req.body;
         logToRenderer(
@@ -380,6 +398,7 @@ function startPrintAgentServer() {
 
         // บันทึกไฟล์
         await fs.promises.writeFile(tempFilePath, response.data);
+        const tFile = Date.now();
         logToRenderer("info", `PDF saved to: ${tempFilePath}`);
 
         let printOptions = {
@@ -415,6 +434,7 @@ function startPrintAgentServer() {
           `Printing ${fileName} with options: ${JSON.stringify(printOptions)}`
         );
         await print(tempFilePath, printOptions);
+        logJobTiming(jobType, t0, tFile, Date.now(), response.data?.byteLength, "ดาวน์โหลด");
 
         // ลบไฟล์หลังจากพิมพ์เสร็จ
         try {
@@ -429,7 +449,7 @@ function startPrintAgentServer() {
 
         res.send("Print job sent successfully");
       } catch (error) {
-        logToRenderer("error", `Print error: ${error.message}`);
+        logToRenderer("error", `Print error (หลัง ${Date.now() - t0}ms): ${error.message}`);
         console.error("Print error details:", error);
         res.status(500).send(error.message);
       }
@@ -437,8 +457,7 @@ function startPrintAgentServer() {
 
     // New endpoint: accept raw data, generate PDF locally, then print
     agentApp.post("/print-pdf-data", async (req, res) => {
-      
-      
+      const t0 = Date.now();
       try {
         const { jobType, payload } = req.body;
           
@@ -512,6 +531,7 @@ function startPrintAgentServer() {
         }
         const tempFilePath = path.join(tempDir, fileName);
         await fs.promises.writeFile(tempFilePath, pdfBuffer);
+        const tFile = Date.now();
         logToRenderer("info", `PDF saved to: ${tempFilePath}`);
 
         // Print options
@@ -545,6 +565,7 @@ function startPrintAgentServer() {
           `Printing ${fileName} with options: ${JSON.stringify(printOptions)}`
         );
         await print(tempFilePath, printOptions);
+        logJobTiming(jobType, t0, tFile, Date.now(), pdfBuffer?.length, "สร้าง PDF");
 
         // Cleanup
         try {
@@ -559,7 +580,7 @@ function startPrintAgentServer() {
 
         res.send("Print job (data) sent successfully");
       } catch (error) {
-        logToRenderer("error", `Print-data error: ${error.message}`);
+        logToRenderer("error", `Print-data error (หลัง ${Date.now() - t0}ms): ${error.message}`);
         console.error("Print-data error details:\n", error);
         res.status(500).send(error.message);
       }
