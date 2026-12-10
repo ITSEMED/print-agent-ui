@@ -878,19 +878,11 @@ app.on("window-all-closed", () => {
 });
 
 // --- Auto Updater ---
-const GITHUB_UPDATE_TOKEN = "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";
-
+// อ่าน release จาก repo public ตามค่า "publish" ใน package.json (electron-builder สร้าง app-update.yml ให้ตอน build)
+// ห้ามใส่ token ในแอป: token ติดไปกับตัวติดตั้งทุกตัวและแกะออกได้
 function setupAutoUpdater() {
   autoUpdater.autoDownload = false;
   autoUpdater.autoInstallOnAppQuit = true;
-
-  autoUpdater.setFeedURL({
-    provider: "github",
-    owner: "ITSEMED",
-    repo: "print-agent-ui",
-    private: true,
-    token: GITHUB_UPDATE_TOKEN,
-  });
 
   autoUpdater.on("checking-for-update", () => {
     if (mainWindow) mainWindow.webContents.send("update-status", { status: "checking" });
